@@ -76,7 +76,7 @@ All responses are JSON `{ data, message?, errors? }`. Errors: `401` unauthentica
 
 - **Backend integration suite (28 checks, Node fetch):** health, 401 guard, CSRF issuance + 419 enforcement, wrong/correct login, HttpOnly cookie, `/me`, product CRUD, inventory adjust, POS confirmation with server-recomputed totals (client-sent price `1` ignored), stock decrement, oversell `422`, providers disabled, dashboard variant payloads, report generation + CSV contents, register → forgot → reset → login, logout, delete. **All passed.**
 - **Live-mode browser suite (jsdom):** `?live=1` flags, CSRF boot fetch, cashier card → real login → hydrated dashboard (12 server products, no demo banner), POS checkout → “Confirmed by server” receipt with TXN ref and empty offline queue, products page on server data. **All passed.**
-- **Phase 1 regression (jsdom demo mode):** logo, 13 demo accounts, card logins, wrong-password rejection — **all passed** after the refactor.
+- **Phase 1 regression (jsdom demo mode):** logo, demo-account card logins, wrong-password rejection — **all passed** after the refactor.
 
 ## 5. Payments — deliberately still disabled
 

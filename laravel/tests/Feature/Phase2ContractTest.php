@@ -153,6 +153,34 @@ class Phase2ContractTest extends TestCase
             ->assertJsonPath('providers.0.enabled', false);
     }
 
+    public function test_collection_payloads_include_branch_and_payment_method(): void
+    {
+        $this->loginAs('cashier@demo.manabibo.com');
+
+        $transactions = collect($this->getJson('/api/dashboard/branch_manager')
+            ->assertOk()
+            ->json('data.transactions'))->keyBy('ref');
+        $this->assertSame('Card', $transactions['TXN-8841']['payment']);
+        $this->assertSame('Ikeja Central', $transactions['TXN-8841']['branch']);
+
+        $payments = collect($this->getJson('/api/payments/transactions')
+            ->assertOk()
+            ->json('data'))->keyBy('id');
+        $this->assertSame('Ikeja Central', $payments['PAY-5001']['branch']);
+        $this->assertSame('Lekki Phase 1', $payments['PAY-5004']['branch']);
+
+        $sale = $this->postJson('/api/pos/sales', [
+            'items' => [['id' => 'PRD-1001', 'qty' => 1]],
+            'paymentMethod' => 'Card', 'branch' => 'Ikeja Central',
+        ])->assertCreated();
+        $reference = $sale->json('data.id');
+
+        $transactions = collect($this->getJson('/api/dashboard/branch_manager')->json('data.transactions'))->keyBy('ref');
+        $payments = collect($this->getJson('/api/payments/transactions')->json('data'))->keyBy('ref');
+        $this->assertSame('Card', $transactions[$reference]['payment']);
+        $this->assertSame('Ikeja Central', $payments[$reference]['branch']);
+    }
+
     public function test_payment_providers_require_webhook_verification_spec(): void
     {
         $this->loginAs('accountant@demo.manabibo.com');

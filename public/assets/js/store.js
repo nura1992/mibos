@@ -78,6 +78,22 @@
       { id: 'PAY-5003', date: '2026-12-30 09:31', provider: 'Moniepoint', method: 'Cash', ref: 'MP-992001', amount: 9800, status: 'pending', branch: 'Ikeja Central' },
       { id: 'PAY-5004', date: '2026-12-29 18:04', provider: 'Flutterwave', method: 'Card', ref: 'FLW-773129', amount: 23100, status: 'confirmed', branch: 'Lekki Phase 1' }
     ],
+    /* Illustrative terminal-level collection fixtures for the Branch Manager
+       dashboard. These are demo data only; live mode summarizes recorded payments and transactions. */
+    posTerminals: [
+      { id: 'POS-IK-01', name: 'Ikeja POS 01', branch: 'Ikeja Central', cash: 6250, pos: 18450, pending: 9800, transactions: 3 },
+      { id: 'POS-IK-02', name: 'Ikeja POS 02', branch: 'Ikeja Central', cash: 3600, pos: 12300, pending: 0, transactions: 2 },
+      { id: 'POS-BAK-01', name: 'Bakery POS 01', branch: 'Bakery Central', cash: 8200, pos: 14200, pending: 1200, transactions: 4 },
+      { id: 'POS-BAK-02', name: 'Bakery POS 02', branch: 'Bakery Central', cash: 3500, pos: 9600, pending: 0, transactions: 2 },
+      { id: 'POS-DIS-01', name: 'Distribution POS 01', branch: 'Distribution Hub', cash: 12500, pos: 42000, pending: 5000, transactions: 5 },
+      { id: 'POS-DIS-02', name: 'Distribution POS 02', branch: 'Distribution Hub', cash: 7000, pos: 31500, pending: 0, transactions: 3 },
+      { id: 'POS-BOU-01', name: 'Boutique POS 01', branch: 'Boutique Flagship', cash: 5400, pos: 22800, pending: 1800, transactions: 3 },
+      { id: 'POS-BOU-02', name: 'Boutique POS 02', branch: 'Boutique Flagship', cash: 2800, pos: 15600, pending: 0, transactions: 2 },
+      { id: 'POS-FAC-01', name: 'Factory POS 01', branch: 'Factory Floor', cash: 9600, pos: 36800, pending: 2400, transactions: 4 },
+      { id: 'POS-FAC-02', name: 'Factory POS 02', branch: 'Factory Floor', cash: 4200, pos: 18900, pending: 0, transactions: 2 },
+      { id: 'POS-PHA-01', name: 'Pharmacy POS 01', branch: 'Pharmacy Central', cash: 7300, pos: 19700, pending: 1500, transactions: 4 },
+      { id: 'POS-PHA-02', name: 'Pharmacy POS 02', branch: 'Pharmacy Central', cash: 3100, pos: 11400, pending: 0, transactions: 2 }
+    ],
     salesTrend: {
       labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
       values: [412000, 468500, 395200, 521800, 604300, 742900, 558600]

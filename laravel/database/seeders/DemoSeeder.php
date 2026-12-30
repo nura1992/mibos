@@ -19,7 +19,7 @@ use Illuminate\Database\Seeder;
 class DemoSeeder extends Seeder
 {
     /**
-     * The 13 Phase 1 demo accounts (docs/DEMO_ACCOUNTS.md).
+     * The 18 demo accounts, including one Branch Manager per industry (docs/DEMO_ACCOUNTS.md).
      * All use the public six-digit demo password 123456 — development only.
      */
     private const ACCOUNTS = [
@@ -36,6 +36,11 @@ class DemoSeeder extends Seeder
         ['delivery_operator', 'Maryam Yusuf', 'delivery@demo.manabibo.com', 'Logistics Hub', 'supermarket', 'Demo Enterprise Ltd'],
         ['auditor', 'Folake Bankole', 'auditor@demo.manabibo.com', 'Head Office', 'supermarket', 'Demo Enterprise Ltd'],
         ['super_admin', 'Manab Platform Admin', 'superadmin@demo.manabibo.com', 'Manab Technologies (Platform)', 'supermarket', 'Manab Technologies'],
+        ['branch_manager', 'Amina Bakare', 'bakery.manager@demo.manabibo.com', 'Bakery Central', 'bakery', 'Golden Crust Bakery Ltd'],
+        ['branch_manager', 'Chidi Okafor', 'wholesale.manager@demo.manabibo.com', 'Distribution Hub', 'wholesale', 'Wholesale & Distribution Ltd'],
+        ['branch_manager', 'Zainab Bello', 'boutique.manager@demo.manabibo.com', 'Boutique Flagship', 'boutique', 'Boutique & Fashion Ltd'],
+        ['branch_manager', 'Femi Adeyemi', 'factory.manager@demo.manabibo.com', 'Factory Floor', 'factory', 'Factory & Manufacturing Ltd'],
+        ['branch_manager', 'Aisha Musa', 'pharmacy.manager@demo.manabibo.com', 'Pharmacy Central', 'pharmacy', 'Pharmacy & Chemist Ltd'],
     ];
 
     public function run(): void

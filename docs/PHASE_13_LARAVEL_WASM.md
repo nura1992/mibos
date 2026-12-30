@@ -17,7 +17,7 @@ The dependency tree and generated autoloader are test scaffolding outside the re
 
 ## Verification result
 
-The complete PHPUnit suite passed under PHP-WASM: **26 tests, 156 assertions**. The tests use file-backed SQLite and repository-only test configuration (`APP_RUNNING_IN_CONSOLE`, synchronous Artisan commands, and a zero-duration authentication time box in `phpunit.xml`). No framework files were patched for this result.
+The complete PHPUnit suite passed under PHP-WASM: **27 tests, 166 assertions**. The tests use file-backed SQLite and repository-only test configuration (`APP_RUNNING_IN_CONSOLE`, synchronous Artisan commands, and a zero-duration authentication time box in `phpunit.xml`). No framework files were patched for this result.
 
 The HTTP-kernel smoke harness boots the real application, runs fresh migrations and `DemoSeeder`, and drives requests with cookie jars and CSRF tokens. The final run passed **79/79 checks**, covering:
 
@@ -32,13 +32,14 @@ The HTTP-kernel smoke harness boots the real application, runs fresh migrations 
 - CSV and JSON report generation/download;
 - generic forgot-password responses, broker-token reset, single-use tokens, and new-password login;
 - provider-disabled status, unconfigured webhook 503, invalid signatures 401, valid Paystack/Flutterwave/Moniepoint confirmations, amount-mismatch 422, and persisted payment status;
-- all 13 dashboard variants, role-specific allowed/denied writes, dashboard payloads, and model-not-found 404 shapes.
+- all 13 role dashboard variants and six industry-specific Branch Manager layouts, role-specific allowed/denied writes, dashboard payloads, and model-not-found 404 shapes.
 
 Additional checks:
 
 - PHP parser: all repository PHP files parsed cleanly after removing generated test views.
 - Phase 12 static wiring audit: all checks passed.
 - Existing Node API and UI regression suites remained green.
+- A focused PHP-WASM seeder/login check confirmed 18 accounts and all six industry Branch Manager passwords.
 
 ## Scope and remaining host checks
 

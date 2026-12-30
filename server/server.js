@@ -867,8 +867,8 @@ async function handleApi(req, res, url) {
       items: lines.map(({ product, qty }) => ({ id: product.id, name: product.name, qty, price: product.price })),
       subtotal: round2(subtotal), tax, total, status: 'confirmed', confirmedByServer: true, createdAt: new Date().toISOString()
     };
-    data.transactions.unshift({ ref: id, date: today(), customer: sale.customer, branch: sale.branch, amount: total, status: 'confirmed' });
-    data.payments.unshift({ id: 'PAY-' + txnSeq, date: today(), provider: sale.paymentMethod === 'Card' ? 'Paystack' : sale.paymentMethod, method: sale.paymentMethod, ref: id, amount: total, status: 'pending' });
+    data.transactions.unshift({ ref: id, date: today(), customer: sale.customer, branch: sale.branch, amount: total, payment: sale.paymentMethod, status: 'confirmed' });
+    data.payments.unshift({ id: 'PAY-' + txnSeq, date: today(), provider: sale.paymentMethod === 'Card' ? 'Paystack' : sale.paymentMethod, method: sale.paymentMethod, ref: id, amount: total, status: 'pending', branch: sale.branch });
     return sendJson(res, 201, { data: sale });
   }
 

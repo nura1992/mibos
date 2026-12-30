@@ -35,6 +35,14 @@
     auditor: { title: 'Auditor — Read-only audit', description: 'Review transactions, exceptions and audit flags without editing records.', features: ['Read-only transaction review', 'Exception & audit flags', 'Financial report access'] },
     super_admin: { title: 'Platform Admin — Super administration', description: 'Manage tenant businesses, platform users and system support.', features: ['Tenant business management', 'Platform user administration', 'Uptime & support tickets'] }
   };
+  const MANAGER_CARD_COPY = {
+    supermarket: { title: 'Retail & Supermarket — Branch Manager', description: 'Run retail sales, cash and POS collections, stock and branch team operations.', features: ['Cash & POS collection tracking', 'Retail sales and stock overview', 'Branch team and approvals'] },
+    bakery: { title: 'Bakery — Branch Manager', description: 'Coordinate bakery production, raw materials, branch sales and daily output.', features: ['Daily production batches', 'Recipes and raw-material costing', 'Bakery sales collection'] },
+    wholesale: { title: 'Wholesale & Distribution — Branch Manager', description: 'Manage bulk orders, customer credit, supplier buying and delivery dispatch.', features: ['Bulk order visibility', 'Customer credit limits', 'Distribution dispatch'] },
+    boutique: { title: 'Boutique & Fashion — Branch Manager', description: 'Oversee fashion styles, size and colour variants, returns and loyalty sales.', features: ['Size & colour variants', 'Product imagery and stock', 'Loyalty and returns'] },
+    factory: { title: 'Factory & Manufacturing — Branch Manager', description: 'Coordinate production plans, material consumption and finished-goods costing.', features: ['Production planning', 'Raw material consumption', 'Finished-goods costing'] },
+    pharmacy: { title: 'Pharmacy & Chemist — Branch Manager', description: 'Manage medicine dispensing, batch expiry, controlled items and pharmacy collections.', features: ['Batch & expiry tracking', 'Controlled-item controls', 'Pharmacy sales collection'] }
+  };
   const MODULE_LABELS = { dashboard: 'Dashboard', pos: 'POS Terminal', payments: 'Payments', products: 'Products', inventory: 'Inventory', customers: 'Customers', suppliers: 'Suppliers', finance: 'Finance', hr: 'HR & Payroll', marketing: 'Marketing', manufacturing: 'Manufacturing', logistics: 'Logistics', reports: 'Reports', subscription: 'Subscription', settings: 'Settings' };
   const ROLE_ICONS = { owner: 'grid', director: 'chart', branch_manager: 'store', cashier: 'cart', accountant: 'wallet', inventory_controller: 'layers', warehouse_manager: 'box', procurement_officer: 'truck', marketer: 'megaphone', production_manager: 'factory', delivery_operator: 'route', auditor: 'shield', super_admin: 'settings' };
 
@@ -51,16 +59,22 @@
     return allowed.map(item => MODULE_LABELS[item.key] || item.label);
   }
 
+  function copyForAccount(account) {
+    if (account.role === 'branch_manager') return MANAGER_CARD_COPY[account.industry] || MANAGER_CARD_COPY.supermarket;
+    const role = MIBOS_ROLES[account.role] || {};
+    return CARD_COPY[account.role] || { title: `${role.label || account.role} — Dashboard`, description: `Open the ${role.label || account.role} workspace for ${account.branch}.`, features: ['Role-specific dashboard', 'Assigned modules only', 'Demo account access'] };
+  }
+
   function loginPage() {
     const demoPasswordAttributes = MIBOS_CONFIG.liveMode ? '' : 'inputmode="numeric" minlength="6" pattern="[0-9]{6}" maxlength="6"';
     const cards = MIBOS_DEMO_ACCOUNTS.map(a => {
       const role = MIBOS_ROLES[a.role] || {};
-      const copy = CARD_COPY[a.role] || { title: `${role.label || a.role} — Dashboard`, description: `Open the ${role.label || a.role} workspace for ${a.branch}.`, features: ['Role-specific dashboard', 'Assigned modules only', 'Demo account access'] };
+      const copy = copyForAccount(a);
       const modules = modulesForRole(a.role);
       const visibleModules = modules.slice(0, 6);
       const allAccess = (role.permissions || []).includes('*');
-      const shortRole = copy.title.split(' — ')[0];
-      return `<button type="button" class="demo-account" data-role="${U.escapeHtml(a.role)}" data-email="${U.escapeHtml(a.email)}" title="Sign in to ${U.escapeHtml(DASHBOARD_LABELS[role.dashboard] || 'dashboard')}" aria-label="Sign in as ${U.escapeHtml(a.name)}">
+      const shortRole = role.label || a.role;
+      return `<button type="button" class="demo-account" data-role="${U.escapeHtml(a.role)}" data-email="${U.escapeHtml(a.email)}" data-industry="${U.escapeHtml(a.industry || '')}" title="Sign in to ${U.escapeHtml(DASHBOARD_LABELS[role.dashboard] || 'dashboard')}" aria-label="Sign in as ${U.escapeHtml(a.name)}">
         <span class="demo-account-top"><span class="demo-account-icon">${U.icon(ROLE_ICONS[a.role] || 'grid')}</span><span class="demo-account-badges"><span class="badge badge-neutral">${allAccess ? 'All access' : 'Role access'}</span><span class="badge badge-neutral">${allAccess ? 'All plans' : 'Demo plan'}</span></span></span>
         <span class="demo-account-title">${U.escapeHtml(copy.title)}</span>
         <span class="demo-account-description">${U.escapeHtml(copy.description)}</span>
@@ -114,7 +128,7 @@
       const q = demoSearch.value.trim().toLowerCase();
       let visible = 0;
       root().querySelectorAll('.demo-account').forEach(card => {
-        const show = !q || card.textContent.toLowerCase().includes(q);
+        const show = !q || (card.textContent + ' ' + (card.dataset.industry || '')).toLowerCase().includes(q);
         card.style.display = show ? '' : 'none';
         if (show) visible++;
       });

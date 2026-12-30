@@ -1,4 +1,4 @@
-/* MANAB-IBO Role Dashboards (13 role variants, grouped by workspace) */
+/* MANAB-IBO Dashboards (13 role layouts + six industry Branch Manager layouts) */
 (function (global) {
   'use strict';
   const U = global.UI;
@@ -21,6 +21,124 @@
     return `<div class="card"><div class="card-header"><h2>Quick actions</h2>${MIBOS_CONFIG.liveMode ? '' : '<span class="demo-tag">Demo data</span>'}</div><div style="display:flex;gap:10px;flex-wrap:wrap;padding:16px">${links.map(l => `<a class="btn ${l.primary ? 'btn-primary' : 'btn-outline'}" href="${l.href}">${U.icon(l.icon)} ${l.label}</a>`).join('')}</div></div>`;
   }
 
+  /* Collection cards use demo terminal fixtures in demo mode. Live mode never
+     invents terminal names: it summarizes recorded payments and identifies
+     records whose backend response does not contain a terminal ID. */
+  function collectionTotals(rows) {
+    const groups = new Map();
+    (rows || []).forEach(row => {
+      const method = String(row.method || row.payment || '').toLowerCase();
+      if (!method) return;
+      const isCash = method === 'cash';
+      const isPos = method === 'card' || method === 'pos terminal';
+      if (!isCash && !isPos) return;
+      const terminal = String(row.posTerminal || row.terminal || row.terminalId || 'Unassigned terminal');
+      if (!groups.has(terminal)) groups.set(terminal, { id: terminal, name: terminal, branch: row.branch || '', cash: 0, pos: 0, pending: 0, pendingPos: 0, posTransactions: 0 });
+      const group = groups.get(terminal);
+      const amount = Number(row.amount) || 0;
+      const pending = String(row.status || '').toLowerCase().includes('pending');
+      if (isCash) {
+        if (pending) group.pending += amount; else group.cash += amount;
+      }
+      if (isPos) {
+        group.posTransactions++;
+        if (pending) group.pendingPos += amount; else group.pos += amount;
+      }
+    });
+    const all = [...groups.values()];
+    const terminals = all.filter(group => group.posTransactions > 0);
+    const sum = key => all.reduce((total, group) => total + group[key], 0);
+    return {
+      cash: sum('cash'), pos: sum('pos'), pending: sum('pending'), pendingPos: sum('pendingPos'), transactions: sum('posTransactions'), terminals,
+      note: terminals.some(group => group.id === 'Unassigned terminal') ? 'Some payment records do not include a POS terminal ID.' : ''
+    };
+  }
+
+  function demoCollections(branch) {
+    const fixtures = (Store.DEMO.posTerminals || []).filter(terminal => terminal.branch === branch);
+    if (fixtures.length) {
+      const terminals = fixtures.map(terminal => Object.assign({}, terminal, { pendingPos: terminal.pendingPos || 0, posTransactions: terminal.transactions || 0 }));
+      const sum = key => terminals.reduce((total, terminal) => total + (Number(terminal[key]) || 0), 0);
+      return { cash: sum('cash'), pos: sum('pos'), pending: sum('pending'), pendingPos: sum('pendingPos'), transactions: sum('transactions'), terminals, note: '' };
+    }
+    return collectionTotals((Store.DEMO.transactions || []).filter(row => row.branch === branch).map(row => Object.assign({}, row, { method: row.payment, terminal: row.posTerminal || 'Unassigned terminal' })));
+  }
+
+  function liveCollections(branch) {
+    const transactions = (Store.DEMO.transactions || []).filter(row => row.branch === branch).map(row => Object.assign({}, row, { method: row.payment }));
+    const payments = (Store.DEMO.payments || []).filter(row => row.branch === branch).map(row => Object.assign({}, row));
+    const refMatches = new Map();
+    const keyMatches = new Map();
+    const addMatch = (map, key, index) => {
+      if (!key) return;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(index);
+    };
+    const paymentKey = row => [row.date || row.createdAt || '', row.branch || '', String(row.method || '').toLowerCase(), Number(row.amount) || 0].join('|');
+    payments.forEach((row, index) => {
+      addMatch(refMatches, String(row.ref || ''), index);
+      addMatch(keyMatches, paymentKey(row), index);
+    });
+    const usedPayments = new Set();
+    const takeMatch = matches => (matches || []).find(index => !usedPayments.has(index));
+    const rows = payments.slice();
+    transactions.forEach(row => {
+      const ref = String(row.ref || row.id || '');
+      let match = takeMatch(refMatches.get(ref));
+      if (match === undefined) match = takeMatch(keyMatches.get(paymentKey(row)));
+      if (match === undefined) rows.push(row);
+      else usedPayments.add(match);
+    });
+    return collectionTotals(rows);
+  }
+
+  function collectionSnapshot(session) {
+    return MIBOS_CONFIG.liveMode ? liveCollections(session.branch) : demoCollections(session.branch);
+  }
+
+  function collectionCards(snapshot, branch) {
+    const demoTag = MIBOS_CONFIG.liveMode ? '' : '<span class="demo-tag">Demo data</span>';
+    const terminalRows = snapshot.terminals.length ? snapshot.terminals.map((terminal, index) => {
+      const count = terminal.posTransactions !== undefined ? terminal.posTransactions : terminal.transactions;
+      const detailId = `pos-terminal-detail-${index}`;
+      const pending = (Number(terminal.pending) || 0) + (Number(terminal.pendingPos) || 0);
+      return `<div class="pos-terminal-item"><button type="button" class="pos-terminal-row" data-terminal-toggle aria-expanded="false" aria-controls="${detailId}"><span class="terminal-identity"><strong>${U.escapeHtml(terminal.name)}</strong><small>${U.escapeHtml(terminal.branch || branch)} · ${U.num(count || 0)} POS transaction(s)</small></span><span class="terminal-collection"><strong>${U.money(terminal.pos)}</strong><small>POS collection · Cash ${U.money(terminal.cash)}</small></span>${U.icon('chevronDown')}</button><div class="pos-terminal-details" id="${detailId}" hidden><span>Pending cash</span><strong>${U.money(terminal.pending)}</strong><span>Pending POS</span><strong>${U.money(terminal.pendingPos)}</strong><span>Total pending</span><strong>${U.money(pending)}</strong></div></div>`;
+    }).join('') : `<p class="collection-empty">No POS terminal collections recorded for ${U.escapeHtml(branch)}.</p>`;
+    return `<div class="collection-grid">
+      <div class="card collection-card cash-collection-card" id="cash-collection-card" data-collection-card="cash">
+        <div class="card-header collection-card-header"><div class="collection-card-title"><span class="kpi-icon teal">${U.icon('wallet')}</span><div><h2>Cash Collection</h2><p>${U.escapeHtml(branch)}</p></div></div><div class="collection-card-actions">${demoTag}</div></div>
+        <div class="collection-card-body"><span class="collection-amount">${U.money(snapshot.cash)}</span><span class="collection-caption">Confirmed cash collected</span><div class="sum-line"><span>Pending cash</span><strong>${U.money(snapshot.pending)}</strong></div></div>
+      </div>
+      <div class="card collection-card pos-collection-card" id="pos-collection-card" data-collection-card="pos">
+        <div class="card-header collection-card-header"><div class="collection-card-title"><span class="kpi-icon teal">${U.icon('cart')}</span><div><h2>POS Collection</h2><p>${U.escapeHtml(branch)}</p></div></div><div class="collection-card-actions">${demoTag}<button type="button" class="btn btn-sm btn-outline" id="pos-collection-toggle" data-pos-collection-toggle aria-expanded="false" aria-controls="pos-terminal-list"><span data-toggle-label>View terminals</span>${U.icon('chevronDown')}</button></div></div>
+        <div class="collection-card-body"><span class="collection-amount">${U.money(snapshot.pos)}</span><span class="collection-caption">Confirmed POS collection · ${U.num(snapshot.transactions)} transaction(s)${snapshot.pendingPos ? ` · ${U.money(snapshot.pendingPos)} pending` : ''}</span></div>
+        <div class="pos-terminal-list" id="pos-terminal-list" hidden>${terminalRows}</div>
+        ${snapshot.note ? `<p class="collection-note">${U.escapeHtml(snapshot.note)}</p>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function bindCollectionToggle() {
+    const toggle = root().querySelector('[data-pos-collection-toggle]');
+    if (!toggle) return;
+    const list = root().querySelector('#pos-terminal-list');
+    toggle.addEventListener('click', () => {
+      const expanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!expanded));
+      if (list) list.hidden = expanded;
+      const label = toggle.querySelector('[data-toggle-label]');
+      if (label) label.textContent = expanded ? 'View terminals' : 'Hide terminals';
+    });
+    root().querySelectorAll('[data-terminal-toggle]').forEach(button => {
+      button.addEventListener('click', () => {
+        const expanded = button.getAttribute('aria-expanded') === 'true';
+        const details = root().querySelector('#' + button.getAttribute('aria-controls'));
+        button.setAttribute('aria-expanded', String(!expanded));
+        if (details) details.hidden = expanded;
+      });
+    });
+  }
+
   const PRIMARY_ACTIONS = {
     owner: ['#/app/pos', 'New sale', 'plus', 'btn btn-primary'],
     director: ['#/app/reports', 'View reports', 'chart', 'btn btn-primary'],
@@ -36,6 +154,123 @@
     auditor: ['#/app/reports', 'View reports', 'chart', 'btn btn-primary'],
     super_admin: ['#/app/settings', 'Platform settings', 'settings', 'btn btn-primary']
   };
+
+  const INDUSTRY_BRANCH_DASHBOARDS = {
+    supermarket: {
+      trendTitle: 'Retail sales — last 7 days', operationTitle: 'Retail floor & team', operationHref: '#/app/pos', operationLabel: 'Open POS',
+      kpis: [
+        ['Branch Sales Today', U.money(512300), 'store', 'teal', '__branch__'],
+        ['Transactions', '186', 'cart', '', 'Target 200'],
+        ['Cash in Drawer', U.money(96400), 'wallet', '', 'Shift A'],
+        ['Approvals Pending', '3', 'check', 'amber', 'Requires review']
+      ],
+      operationRows: [['Team on shift', 'Funke Ade · Emeka Obi · Halima Sule', 'users'], ['POS terminals', '2 demo terminals', 'cart'], ['Low-stock products', '6', 'alert']]
+    },
+    bakery: {
+      trendTitle: 'Bakery sales — last 7 days', operationTitle: 'Bakery production & materials', operationHref: '#/app/manufacturing', operationLabel: 'Open production',
+      kpis: [
+        ['Daily Baked Output', '1,240', 'factory', 'teal', 'Units today'],
+        ['Production Batches', '4', 'layers', '', '2 processing'],
+        ['Raw Material Waste', '2.1%', 'alert', 'amber', 'Within tolerance'],
+        ['Approvals Pending', '3', 'check', '', 'Requires review']
+      ],
+      operationRows: [['Daily production', '4 batches', 'factory'], ['Recipes & BOM', '12 recipes', 'layers'], ['Raw material stock', '6 alerts', 'alert']]
+    },
+    wholesale: {
+      trendTitle: 'Wholesale orders — last 7 days', operationTitle: 'Orders, credit & dispatch', operationHref: '#/app/logistics', operationLabel: 'Open dispatch',
+      kpis: [
+        ['Orders Today', '86', 'truck', 'teal', 'Bulk orders'],
+        ['Order Value', U.money(1284000), 'wallet', '', 'Today'],
+        ['Customer Credit', U.money(306800), 'clock', 'amber', 'Outstanding'],
+        ['Dispatches Pending', '5', 'route', '', 'Awaiting dispatch']
+      ],
+      operationRows: [['Bulk price tiers', '3 tiers', 'layers'], ['Customer credit', U.money(306800), 'clock'], ['Delivery dispatch', '5 pending', 'route']]
+    },
+    boutique: {
+      trendTitle: 'Boutique sales — last 7 days', operationTitle: 'Styles, variants & returns', operationHref: '#/app/products', operationLabel: 'Open catalogue',
+      kpis: [
+        ['Styles Sold Today', '64', 'box', 'teal', 'Fashion styles'],
+        ['Size & Colour Variants', '128', 'layers', '', 'Across catalogue'],
+        ['Returns', '4', 'refresh', 'amber', 'This week'],
+        ['Loyalty Sales', U.money(184500), 'wallet', '', 'Loyalty customers']
+      ],
+      operationRows: [['Size & colour variants', '128 styles', 'layers'], ['Product imagery', '86 styles', 'box'], ['Loyalty & returns', '4 returns', 'refresh']]
+    },
+    factory: {
+      trendTitle: 'Factory output — last 7 days', operationTitle: 'Production, materials & costing', operationHref: '#/app/manufacturing', operationLabel: 'Open manufacturing',
+      kpis: [
+        ['Production Orders', '18', 'factory', 'teal', 'On the floor'],
+        ['Output vs Plan', '94%', 'chart', '', 'This week'],
+        ['Materials Consumed', U.money(842000), 'layers', 'amber', 'Raw materials'],
+        ['Finished-Goods Cost', U.money(1120000), 'wallet', '', 'Recorded output']
+      ],
+      operationRows: [['Raw materials', '14 items', 'layers'], ['Production planning', '6 plans', 'factory'], ['Finished-goods costing', '94%', 'chart']]
+    },
+    pharmacy: {
+      trendTitle: 'Pharmacy dispensing — last 7 days', operationTitle: 'Batch, expiry & controlled items', operationHref: '#/app/inventory', operationLabel: 'Open inventory',
+      kpis: [
+        ['Dispense Today', '148', 'cart', 'teal', 'Medicines dispensed'],
+        ['Batch Stock Items', '1,284', 'box', '', 'Catalogue items'],
+        ['Expiry Alerts', '6', 'alert', 'amber', 'Check batches'],
+        ['Controlled Items', '3', 'shield', '', 'Require controls']
+      ],
+      operationRows: [['Batch & expiry tracking', '6 alerts', 'clock'], ['Controlled-item controls', '3 items', 'shield'], ['Expiry alerts', '6 due', 'alert']]
+    }
+  };
+
+  function operationCard(title, rows, href, label, demo) {
+    return `<div class="card industry-operation-card"><div class="card-header"><h2>${U.escapeHtml(title)}</h2>${demo ? '<span class="demo-tag">Demo data</span>' : ''}</div><div class="industry-operation-list">${rows.map(row => `<div class="industry-operation-row"><span class="kpi-icon">${U.icon(row[2])}</span><span>${U.escapeHtml(row[0])}</span><strong>${U.escapeHtml(row[1])}</strong></div>`).join('')}</div><div class="card-footer"><a class="btn btn-outline btn-sm" href="${href}">${U.escapeHtml(label)}</a></div></div>`;
+  }
+
+  function branchManagerDemoBody(session) {
+    const industry = MIBOS_INDUSTRIES[session.industry] ? session.industry : 'supermarket';
+    const config = INDUSTRY_BRANCH_DASHBOARDS[industry];
+    const snapshot = collectionSnapshot(session);
+    const kpis = config.kpis.map(item => kpi(item[0], item[1], item[2], item[3], item[4] === '__branch__' ? session.branch : item[4])).join('');
+    return `<div class="kpi-grid">${kpis}</div>${collectionCards(snapshot, session.branch)}<div class="grid-2">${chartCard('ch-sales', config.trendTitle)}${operationCard(config.operationTitle, config.operationRows, config.operationHref, config.operationLabel, true)}</div>${txnTable(Store.DEMO.transactions.slice(0, 5))}`;
+  }
+
+  function liveBranchManagerBody(session, st, pendingKpi) {
+    const industry = MIBOS_INDUSTRIES[session.industry] ? session.industry : 'supermarket';
+    const config = INDUSTRY_BRANCH_DASHBOARDS[industry];
+    const branchTransactions = st.txns.filter(row => row.branch === session.branch);
+    const useAll = !branchTransactions.length;
+    const scoped = useAll ? st.txns : branchTransactions;
+    const salesTotal = scoped.reduce((total, row) => total + (Number(row.amount) || 0), 0);
+    const average = scoped.length ? salesTotal / scoped.length : 0;
+    const batches = Store.DEMO.batches || [];
+    const produced = batches.reduce((total, batch) => total + (Number(batch.produced) || 0), 0);
+    const expiryAlerts = (Store.DEMO.products || []).filter(product => product.expiry && new Date(product.expiry) <= new Date()).length;
+    const salesKpi = kpi(industry === 'supermarket' ? 'Branch Sales (Recorded)' : 'Recorded Sales', U.money(salesTotal), 'wallet', 'teal', useAll ? 'All-branch total' : session.branch);
+    const transactionKpi = kpi(industry === 'supermarket' ? 'Branch Transactions' : 'Transactions', U.num(scoped.length), 'cart', '', useAll ? 'All branches' : session.branch);
+    let kpis;
+    let operationRows;
+    let operationHref = config.operationHref;
+    let operationLabel = config.operationLabel;
+    if (industry === 'bakery' || industry === 'factory') {
+      kpis = [salesKpi, kpi('Production Batches', U.num(batches.length), 'factory', '', 'Workspace records'), kpi('Produced Units', U.num(produced), 'layers', '', 'Across recorded batches'), pendingKpi];
+      operationRows = [['Production batches', U.num(batches.length), 'factory'], ['Produced units', U.num(produced), 'layers'], ['Stock items', U.num(st.skuCount), 'box']];
+      operationHref = '#/app/manufacturing'; operationLabel = 'Open manufacturing';
+    } else if (industry === 'wholesale') {
+      kpis = [salesKpi, kpi('Customer Receivables', U.money(st.receivables), 'clock', 'amber', 'Customer balances'), kpi('Supplier Orders', U.num(st.ordersTotal), 'truck', '', 'Open purchase orders'), pendingKpi];
+      operationRows = [['Customer receivables', U.money(st.receivables), 'clock'], ['Supplier orders', U.num(st.ordersTotal), 'truck'], ['Deliveries', U.num((Store.DEMO.deliveries || []).length), 'route']];
+      operationHref = '#/app/logistics'; operationLabel = 'Open dispatch';
+    } else if (industry === 'boutique') {
+      kpis = [salesKpi, kpi('Customers', U.num(st.custs.length), 'users', '', 'Customer records'), kpi('Low-Stock Styles', U.num(st.lowStock), 'alert', 'amber', 'Reorder advised'), pendingKpi];
+      operationRows = [['Customers', U.num(st.custs.length), 'users'], ['Low-stock styles', U.num(st.lowStock), 'alert'], ['Product catalogue', U.num(st.skuCount), 'box']];
+      operationHref = '#/app/products'; operationLabel = 'Open catalogue';
+    } else if (industry === 'pharmacy') {
+      kpis = [salesKpi, kpi('Batch Stock Items', U.num(st.skuCount), 'box', '', 'Catalogue records'), kpi('Expiry Alerts', U.num(expiryAlerts), 'alert', 'amber', 'Check batch expiry'), pendingKpi];
+      operationRows = [['Batch stock items', U.num(st.skuCount), 'box'], ['Expiry alerts', U.num(expiryAlerts), 'clock'], ['Low-stock items', U.num(st.lowStock), 'alert']];
+      operationHref = '#/app/inventory'; operationLabel = 'Open inventory';
+    } else {
+      kpis = [salesKpi, transactionKpi, kpi('Average Basket', U.money(average), 'wallet', '', 'Per transaction'), pendingKpi];
+      const employees = Store.DEMO.employees || [];
+      operationRows = [['Team on shift', U.num(employees.length) + ' staff', 'users'], ['POS terminals', U.num(collectionSnapshot(session).terminals.length), 'cart'], ['Low-stock products', U.num(st.lowStock), 'alert']];
+    }
+    const snapshot = collectionSnapshot(session);
+    return `<div class="kpi-grid">${kpis.join('')}</div>${collectionCards(snapshot, session.branch)}<div class="grid-2">${chartCard('ch-sales', config.trendTitle + ' — recorded')}${operationCard(config.operationTitle, operationRows, operationHref, operationLabel, false)}</div>${txnTable(st.txns.slice(0, 5))}`;
+  }
 
   async function render(kind) {
     const s = Store.state.session;
@@ -55,8 +290,7 @@
       body = `<div class="kpi-grid">${kpi('Group Sales (Today)', U.money(4770800), 'wallet', 'teal', '<span class="trend-up">▲ 9.3%</span> vs yesterday')}${kpi('Gross Margin', '34.0%', 'chart', 'teal', 'Group-wide')}${kpi('Branch Target', '81%', 'store', '', 'December')}${kpi('Approvals Awaiting', '5', 'check', 'amber', 'Requires your review')}</div>
       <div class="grid-2">${chartCard('ch-sales', 'Group sales — last 7 days')}<div class="card"><div class="card-header"><h2>Approvals queue</h2><span class="demo-tag">Demo data</span></div><div style="padding:16px;display:grid;gap:10px"><div class="sum-line"><span>Branch budgets</span><strong>${U.money(1200000)} pending</strong></div><div class="sum-line"><span>Discount approvals</span><strong>3 requests</strong></div><div class="sum-line"><span>Supplier contracts</span><strong>2 awaiting signature</strong></div><a class="btn btn-outline" href="#/app/finance">Review in finance</a></div></div></div>${branchTable(Store.DEMO.branchPerformance)}${txnTable(Store.DEMO.transactions.slice(0, 5))}`;
     } else if (kind === 'branch_manager') {
-      body = `<div class="kpi-grid">${kpi('Branch Sales Today', U.money(512300), 'store', 'teal', 'Ikeja Central')}${kpi('Transactions', '186', 'cart', '', 'Target 200')}${kpi('Cash in Drawer', U.money(96400), 'wallet', '', 'Shift A')}${kpi('Approvals Pending', '3', 'check', 'amber', 'Requires review')}</div>
-      <div class="grid-2">${chartCard('ch-sales', 'Branch sales — last 7 days')}<div class="card"><div class="card-header"><h2>Team on shift</h2></div><div class="table-wrap"><table class="table"><thead><tr><th>Staff</th><th>Role</th><th>Status</th></tr></thead><tbody>${[['Funke Ade','Cashier','active'],['Emeka Obi','Cashier','active'],['Halima Sule','Stock Clerk','active']].map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${U.badge(r[2])}</td></tr>`).join('')}</tbody></table></div></div></div>${txnTable(Store.DEMO.transactions.slice(0, 5))}`;
+      body = branchManagerDemoBody(s);
     } else if (kind === 'cashier') {
       body = `<div class="kpi-grid">${kpi('My Sales Today', U.money(184500), 'cart', 'teal', '42 transactions')}${kpi('Average Basket', U.money(4392), 'wallet', '', 'Across all sales')}${kpi('Pending Sync', '2', 'cloud', 'amber', 'Will sync when online')}${kpi('Shift Target', '78%', 'chart', '', '₦236,000 goal')}</div>
       <div class="card"><div class="card-header"><h2>Quick actions</h2></div><div style="display:flex;gap:10px;flex-wrap:wrap;padding:16px"><a class="btn btn-primary" href="#/app/pos">Open POS</a><a class="btn btn-outline" href="#/app/customers">Find customer</a><a class="btn btn-outline" href="#/app/products">Check stock</a></div></div>${txnTable(Store.DEMO.transactions.slice(0, 4))}`;
@@ -98,6 +332,7 @@
       <div class="grid-2">${chartCard('ch-sales', 'Stock movement — 7 days')}<div class="card"><div class="card-header"><h2>Low-stock alerts</h2><a class="btn btn-sm btn-outline" href="#/app/inventory">View all</a></div><div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th class="num">Stock</th><th class="num">Reorder</th><th>Status</th></tr></thead><tbody>${Store.DEMO.products.filter(p => p.status !== 'active').map(p => `<tr><td>${U.escapeHtml(p.name)}</td><td class="num">${p.stock}</td><td class="num">${p.reorder}</td><td>${U.badge(p.status)}</td></tr>`).join('')}</tbody></table></div></div></div>`;
     }
     root().querySelector('#page-content').innerHTML = head + body;
+    bindCollectionToggle();
     const trend = Store.DEMO.salesTrend;
     if (kind !== 'cashier') U.chart(document.getElementById('ch-sales'), 'line', { labels: trend.labels, datasets: [{ label: 'Sales (₦)', data: trend.values, borderColor: '#0F9D8A', backgroundColor: 'rgba(15,157,138,.12)', fill: true, tension: .35, pointRadius: 3 }] }, { plugins: { legend: { display: false } } });
     if (kind === 'owner') U.chart(document.getElementById('ch-branch'), 'doughnut', { labels: Store.DEMO.branchPerformance.map(b => b.name), datasets: [{ data: Store.DEMO.branchPerformance.map(b => b.sales), backgroundColor: ['#0F9D8A', '#10243A', '#D99024'] }] });
@@ -164,18 +399,7 @@
       return `<div class="kpi-grid">${kpi('Group Sales (Recorded)', money(st.salesTotal), 'wallet', 'teal', U.num(st.txnCount) + ' transactions')}${kpi('Transactions', U.num(st.txnCount), 'cart', '', 'All branches')}${kpi('Low-Stock Items', U.num(st.lowStock), 'alert', 'amber', 'Reorder advised')}${pendingKpi}</div>
       <div class="grid-2">${chartCard('ch-sales', 'Group sales — recorded trend')}<div class="card"><div class="card-header"><h2>Attention needed</h2></div><div style="padding:16px;display:grid;gap:10px">${attention}</div></div></div>${branchTable(Store.DEMO.branchPerformance || [])}${txnTable(st.txns.slice(0, 5))}`;
     }
-    if (kind === 'branch_manager') {
-      const bt = st.txns.filter(x => x.branch === s.branch);
-      const useAll = !bt.length;
-      const bTotal = bt.reduce((a, x) => a + (Number(x.amount) || 0), 0);
-      const bCount = useAll ? st.txnCount : bt.length;
-      const bSales = useAll ? st.salesTotal : bTotal;
-      const team = (Store.DEMO.employees || []).filter(x => x.branch === s.branch);
-      const teamSrc = team.length ? team : (Store.DEMO.employees || []);
-      const teamRows = teamSrc.map(x => ['<strong>' + U.escapeHtml(x.name) + '</strong>', U.escapeHtml(x.role || ''), U.badge(x.status || 'active')]);
-      return `<div class="kpi-grid">${kpi('Branch Sales (Recorded)', money(bSales), 'store', 'teal', U.escapeHtml(s.branch) + (useAll ? ' — all-branch total' : ''))}${kpi('Branch Transactions', U.num(bCount), 'cart', '', useAll ? 'All branches' : U.escapeHtml(s.branch))}${kpi('Average Basket', money(bCount ? bSales / bCount : 0), 'wallet', '', 'Per transaction')}${pendingKpi}</div>
-      <div class="grid-2">${chartCard('ch-sales', 'Branch sales — recorded trend')}${tableCard('Team on shift', [{ label: 'Staff' }, { label: 'Role' }, { label: 'Status' }], teamRows, '#/app/hr', 'Open HR')}</div>${txnTable(st.txns.slice(0, 5))}`;
-    }
+    if (kind === 'branch_manager') return liveBranchManagerBody(s, st, pendingKpi);
     if (kind === 'cashier') {
       return `<div class="kpi-grid">${kpi('Recorded Sales', money(st.salesTotal), 'cart', 'teal', U.num(st.txnCount) + ' transactions')}${kpi('Transactions', U.num(st.txnCount), 'cart', '', 'All branches')}${kpi('Average Basket', money(st.avgBasket), 'wallet', '', 'Per transaction')}${pendingKpi}</div>
       <div class="card"><div class="card-header"><h2>Quick actions</h2></div><div style="display:flex;gap:10px;flex-wrap:wrap;padding:16px"><a class="btn btn-primary" href="#/app/pos">Open POS</a><a class="btn btn-outline" href="#/app/customers">Find customer</a><a class="btn btn-outline" href="#/app/products">Check stock</a></div></div>${txnTable(st.txns.slice(0, 4))}`;

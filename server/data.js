@@ -681,6 +681,56 @@ const DB = {
       "business": "Manab Technologies",
       "passwordSalt": "3436dd935ed528d242c452ccd8b764bd",
       "passwordHash": "26dd140afeb4ff9982e11adc432b77a0f4adc796129b338da896d5431cf4c49ca49b5ed8fc4d6bd11e00507ac07f0baf9e3d2a297e52e787736294daa8d670c5"
+    },
+    {
+      "role": "branch_manager",
+      "name": "Amina Bakare",
+      "email": "bakery.manager@demo.manabibo.com",
+      "branch": "Bakery Central",
+      "industry": "bakery",
+      "business": "Golden Crust Bakery Ltd",
+      "passwordSalt": "86594b82a678263534057540f9935473",
+      "passwordHash": "ed27d9c9557b5fcc524c1fa5bb3c2cac4b94036d46c2cbe6028a89bfbad7b039d96dd6439f448fdb3cfb03fb70095a0efb579b7d466c4978570fa9eabeeebbac"
+    },
+    {
+      "role": "branch_manager",
+      "name": "Chidi Okafor",
+      "email": "wholesale.manager@demo.manabibo.com",
+      "branch": "Distribution Hub",
+      "industry": "wholesale",
+      "business": "Wholesale & Distribution Ltd",
+      "passwordSalt": "d0bc831daadf1b7e31a549b0bb0a3efc",
+      "passwordHash": "8e0c610ded3decedbc3953a571483a5db92a4e9582f793f0ea4b7f5c3d422aac9d30621e7e0855094fd45aa5f633ca3550eeb37f747bd5417a800f2d1107204c"
+    },
+    {
+      "role": "branch_manager",
+      "name": "Zainab Bello",
+      "email": "boutique.manager@demo.manabibo.com",
+      "branch": "Boutique Flagship",
+      "industry": "boutique",
+      "business": "Boutique & Fashion Ltd",
+      "passwordSalt": "4f4baa0848fa18db0235f9f619f47428",
+      "passwordHash": "6ec835aa3a8de0cb4323a1970084d60037a2fc25535cc5dc5e367a8fa9b8c733d74a1e2cd852b8fbfb89a4599420979e1c8ee20be9583e4c9039b5bdb1dd48fc"
+    },
+    {
+      "role": "branch_manager",
+      "name": "Femi Adeyemi",
+      "email": "factory.manager@demo.manabibo.com",
+      "branch": "Factory Floor",
+      "industry": "factory",
+      "business": "Factory & Manufacturing Ltd",
+      "passwordSalt": "0469e6f36eb839decc8c5d5293b40859",
+      "passwordHash": "d888d1ef23e793a3ca9c33cb067471ee658dc568927268423ef603dbc2ee85136e0e64b43a36d2a68069631d4ea5245eba7e0495dfc3c34b0acd04747609e2bc"
+    },
+    {
+      "role": "branch_manager",
+      "name": "Aisha Musa",
+      "email": "pharmacy.manager@demo.manabibo.com",
+      "branch": "Pharmacy Central",
+      "industry": "pharmacy",
+      "business": "Pharmacy & Chemist Ltd",
+      "passwordSalt": "bd691bed28b84b35c59b6552d68ca4f2",
+      "passwordHash": "33480046f126e144ca7591bf8bbc888e769011d289bc55145bde7d70fef5c434ae81c451453d7e995f535f4436a36a8cf8495a5d8e1e247fea17568024b59277"
     }
   ]
 };

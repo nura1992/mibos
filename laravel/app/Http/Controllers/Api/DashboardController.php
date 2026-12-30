@@ -20,6 +20,7 @@ class DashboardController extends Controller
                 'customer' => $sale->customer,
                 'branch' => $sale->branch,
                 'amount' => (float) $sale->total,
+                'payment' => $sale->payment_method,
                 'status' => $sale->status,
             ];
         });
