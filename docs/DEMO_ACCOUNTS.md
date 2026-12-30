@@ -39,7 +39,7 @@ The original role accounts use **Demo Enterprise Ltd**, except Super Administrat
 
 ## Branch Manager collection cards
 
-Every Branch Manager dashboard includes **Cash Collection** and **POS Collection** cards. In demo mode, the cards use clearly labelled terminal-level fixtures for the manager's branch. Select **View terminals** on the POS Collection card to expand or collapse the list of POS terminals and their cash/POS collection amounts. Each terminal row also expands or collapses its pending-cash, pending-POS and total-pending breakdown. Live mode summarizes recorded payment and transaction data instead, matching each payment to its transaction once; older records without a terminal ID are labelled **Unassigned terminal** rather than assigned an invented name.
+Every Branch Manager dashboard includes **Cash Collection** and **POS Collection** cards. The POS card represents **company/gateway collections**—money collected through Moniepoint, Paystack, Flutterwave, and other named payment providers—not terminal-level totals. Demo mode uses clearly labelled gateway and cash payment fixtures for the manager's branch. Select **View gateways** to expand or collapse the provider list; each gateway row also expands its pending-gateway and transaction breakdown. Live mode summarizes recorded payment providers, matching each payment to its transaction once. Cash remains in Cash Collection, and transactions without a payment provider are not assigned to an invented gateway.
 
 ## Notes
 

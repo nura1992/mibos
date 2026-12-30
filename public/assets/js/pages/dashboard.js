@@ -21,52 +21,42 @@
     return `<div class="card"><div class="card-header"><h2>Quick actions</h2>${MIBOS_CONFIG.liveMode ? '' : '<span class="demo-tag">Demo data</span>'}</div><div style="display:flex;gap:10px;flex-wrap:wrap;padding:16px">${links.map(l => `<a class="btn ${l.primary ? 'btn-primary' : 'btn-outline'}" href="${l.href}">${U.icon(l.icon)} ${l.label}</a>`).join('')}</div></div>`;
   }
 
-  /* Collection cards use demo terminal fixtures in demo mode. Live mode never
-     invents terminal names: it summarizes recorded payments and identifies
-     records whose backend response does not contain a terminal ID. */
+  /* Cash stays separate from company/gateway collections. Gateway rows come
+     only from payment records with an identifiable payment provider. */
   function collectionTotals(rows) {
-    const groups = new Map();
+    const gatewayGroups = new Map();
+    let cash = 0;
+    let pendingCash = 0;
     (rows || []).forEach(row => {
-      const method = String(row.method || row.payment || '').toLowerCase();
+      const method = String(row.method || row.payment || '').trim().toLowerCase();
       if (!method) return;
-      const isCash = method === 'cash';
-      const isPos = method === 'card' || method === 'pos terminal';
-      if (!isCash && !isPos) return;
-      const terminal = String(row.posTerminal || row.terminal || row.terminalId || 'Unassigned terminal');
-      if (!groups.has(terminal)) groups.set(terminal, { id: terminal, name: terminal, branch: row.branch || '', cash: 0, pos: 0, pending: 0, pendingPos: 0, posTransactions: 0 });
-      const group = groups.get(terminal);
       const amount = Number(row.amount) || 0;
       const pending = String(row.status || '').toLowerCase().includes('pending');
-      if (isCash) {
-        if (pending) group.pending += amount; else group.cash += amount;
+      if (method === 'cash') {
+        if (pending) pendingCash += amount; else cash += amount;
+        return;
       }
-      if (isPos) {
-        group.posTransactions++;
-        if (pending) group.pendingPos += amount; else group.pos += amount;
-      }
+
+      const provider = String(row.provider || row.gateway || row.paymentProvider || '').trim();
+      const providerKey = provider.toLowerCase();
+      if (!provider || ['cash', 'bank transfer', 'pos terminal', 'pos'].includes(providerKey)) return;
+      const configured = (MIBOS_CONFIG.paymentProviders || []).find(item => item.id === providerKey || String(item.label).toLowerCase() === providerKey);
+      const name = configured ? configured.label : provider;
+      if (!gatewayGroups.has(providerKey)) gatewayGroups.set(providerKey, { id: providerKey, name, branch: row.branch || '', pos: 0, pendingPos: 0, posTransactions: 0 });
+      const group = gatewayGroups.get(providerKey);
+      group.posTransactions++;
+      if (pending) group.pendingPos += amount; else group.pos += amount;
     });
-    const all = [...groups.values()];
-    const terminals = all.filter(group => group.posTransactions > 0);
-    const sum = key => all.reduce((total, group) => total + group[key], 0);
+    const gateways = [...gatewayGroups.values()];
+    const sum = key => gateways.reduce((total, group) => total + group[key], 0);
     return {
-      cash: sum('cash'), pos: sum('pos'), pending: sum('pending'), pendingPos: sum('pendingPos'), transactions: sum('posTransactions'), terminals,
-      note: terminals.some(group => group.id === 'Unassigned terminal') ? 'Some payment records do not include a POS terminal ID.' : ''
+      cash, pos: sum('pos'), pending: pendingCash, pendingPos: sum('pendingPos'),
+      transactions: sum('posTransactions'), gateways
     };
   }
 
-  function demoCollections(branch) {
-    const fixtures = (Store.DEMO.posTerminals || []).filter(terminal => terminal.branch === branch);
-    if (fixtures.length) {
-      const terminals = fixtures.map(terminal => Object.assign({}, terminal, { pendingPos: terminal.pendingPos || 0, posTransactions: terminal.transactions || 0 }));
-      const sum = key => terminals.reduce((total, terminal) => total + (Number(terminal[key]) || 0), 0);
-      return { cash: sum('cash'), pos: sum('pos'), pending: sum('pending'), pendingPos: sum('pendingPos'), transactions: sum('transactions'), terminals, note: '' };
-    }
-    return collectionTotals((Store.DEMO.transactions || []).filter(row => row.branch === branch).map(row => Object.assign({}, row, { method: row.payment, terminal: row.posTerminal || 'Unassigned terminal' })));
-  }
-
-  function liveCollections(branch) {
+  function collectionsFromRecords(branch, payments) {
     const transactions = (Store.DEMO.transactions || []).filter(row => row.branch === branch).map(row => Object.assign({}, row, { method: row.payment }));
-    const payments = (Store.DEMO.payments || []).filter(row => row.branch === branch).map(row => Object.assign({}, row));
     const refMatches = new Map();
     const keyMatches = new Map();
     const addMatch = (map, key, index) => {
@@ -92,28 +82,37 @@
     return collectionTotals(rows);
   }
 
+  function demoCollections(branch) {
+    const payments = (Store.DEMO.payments || []).filter(row => row.branch === branch)
+      .concat((Store.DEMO.demoCollectionPayments || []).filter(row => row.branch === branch));
+    return collectionsFromRecords(branch, payments);
+  }
+
+  function liveCollections(branch) {
+    const payments = (Store.DEMO.payments || []).filter(row => row.branch === branch);
+    return collectionsFromRecords(branch, payments);
+  }
+
   function collectionSnapshot(session) {
     return MIBOS_CONFIG.liveMode ? liveCollections(session.branch) : demoCollections(session.branch);
   }
 
   function collectionCards(snapshot, branch) {
     const demoTag = MIBOS_CONFIG.liveMode ? '' : '<span class="demo-tag">Demo data</span>';
-    const terminalRows = snapshot.terminals.length ? snapshot.terminals.map((terminal, index) => {
-      const count = terminal.posTransactions !== undefined ? terminal.posTransactions : terminal.transactions;
-      const detailId = `pos-terminal-detail-${index}`;
-      const pending = (Number(terminal.pending) || 0) + (Number(terminal.pendingPos) || 0);
-      return `<div class="pos-terminal-item"><button type="button" class="pos-terminal-row" data-terminal-toggle aria-expanded="false" aria-controls="${detailId}"><span class="terminal-identity"><strong>${U.escapeHtml(terminal.name)}</strong><small>${U.escapeHtml(terminal.branch || branch)} · ${U.num(count || 0)} POS transaction(s)</small></span><span class="terminal-collection"><strong>${U.money(terminal.pos)}</strong><small>POS collection · Cash ${U.money(terminal.cash)}</small></span>${U.icon('chevronDown')}</button><div class="pos-terminal-details" id="${detailId}" hidden><span>Pending cash</span><strong>${U.money(terminal.pending)}</strong><span>Pending POS</span><strong>${U.money(terminal.pendingPos)}</strong><span>Total pending</span><strong>${U.money(pending)}</strong></div></div>`;
-    }).join('') : `<p class="collection-empty">No POS terminal collections recorded for ${U.escapeHtml(branch)}.</p>`;
+    const gatewayRows = snapshot.gateways.length ? snapshot.gateways.map((gateway, index) => {
+      const count = gateway.posTransactions || 0;
+      const detailId = `pos-gateway-detail-${index}`;
+      return `<div class="pos-gateway-item"><button type="button" class="pos-gateway-row" data-gateway-toggle aria-expanded="false" aria-controls="${detailId}"><span class="gateway-identity"><strong>${U.escapeHtml(gateway.name)}</strong><small>${U.escapeHtml(gateway.branch || branch)} · ${U.num(count)} gateway transaction(s)</small></span><span class="gateway-collection"><strong>${U.money(gateway.pos)}</strong><small>Confirmed gateway collection</small></span>${U.icon('chevronDown')}</button><div class="pos-gateway-details" id="${detailId}" hidden><span>Pending gateway</span><strong>${U.money(gateway.pendingPos)}</strong><span>Gateway transactions</span><strong>${U.num(count)}</strong></div></div>`;
+    }).join('') : `<p class="collection-empty">No company/gateway POS collections recorded for ${U.escapeHtml(branch)}.</p>`;
     return `<div class="collection-grid">
       <div class="card collection-card cash-collection-card" id="cash-collection-card" data-collection-card="cash">
         <div class="card-header collection-card-header"><div class="collection-card-title"><span class="kpi-icon teal">${U.icon('wallet')}</span><div><h2>Cash Collection</h2><p>${U.escapeHtml(branch)}</p></div></div><div class="collection-card-actions">${demoTag}</div></div>
         <div class="collection-card-body"><span class="collection-amount">${U.money(snapshot.cash)}</span><span class="collection-caption">Confirmed cash collected</span><div class="sum-line"><span>Pending cash</span><strong>${U.money(snapshot.pending)}</strong></div></div>
       </div>
       <div class="card collection-card pos-collection-card" id="pos-collection-card" data-collection-card="pos">
-        <div class="card-header collection-card-header"><div class="collection-card-title"><span class="kpi-icon teal">${U.icon('cart')}</span><div><h2>POS Collection</h2><p>${U.escapeHtml(branch)}</p></div></div><div class="collection-card-actions">${demoTag}<button type="button" class="btn btn-sm btn-outline" id="pos-collection-toggle" data-pos-collection-toggle aria-expanded="false" aria-controls="pos-terminal-list"><span data-toggle-label>View terminals</span>${U.icon('chevronDown')}</button></div></div>
-        <div class="collection-card-body"><span class="collection-amount">${U.money(snapshot.pos)}</span><span class="collection-caption">Confirmed POS collection · ${U.num(snapshot.transactions)} transaction(s)${snapshot.pendingPos ? ` · ${U.money(snapshot.pendingPos)} pending` : ''}</span></div>
-        <div class="pos-terminal-list" id="pos-terminal-list" hidden>${terminalRows}</div>
-        ${snapshot.note ? `<p class="collection-note">${U.escapeHtml(snapshot.note)}</p>` : ''}
+        <div class="card-header collection-card-header"><div class="collection-card-title"><span class="kpi-icon teal">${U.icon('cart')}</span><div><h2>POS Collection</h2><p>Company / gateway collections · ${U.escapeHtml(branch)}</p></div></div><div class="collection-card-actions">${demoTag}<button type="button" class="btn btn-sm btn-outline" id="pos-collection-toggle" data-pos-collection-toggle aria-expanded="false" aria-controls="pos-gateway-list"><span data-toggle-label>View gateways</span>${U.icon('chevronDown')}</button></div></div>
+        <div class="collection-card-body"><span class="collection-amount">${U.money(snapshot.pos)}</span><span class="collection-caption">Confirmed company / gateway collection · ${U.num(snapshot.transactions)} transaction(s)${snapshot.pendingPos ? ` · ${U.money(snapshot.pendingPos)} pending gateway` : ''}</span></div>
+        <div class="pos-gateway-list" id="pos-gateway-list" hidden>${gatewayRows}</div>
       </div>
     </div>`;
   }
@@ -121,15 +120,15 @@
   function bindCollectionToggle() {
     const toggle = root().querySelector('[data-pos-collection-toggle]');
     if (!toggle) return;
-    const list = root().querySelector('#pos-terminal-list');
+    const list = root().querySelector('#pos-gateway-list');
     toggle.addEventListener('click', () => {
       const expanded = toggle.getAttribute('aria-expanded') === 'true';
       toggle.setAttribute('aria-expanded', String(!expanded));
       if (list) list.hidden = expanded;
       const label = toggle.querySelector('[data-toggle-label]');
-      if (label) label.textContent = expanded ? 'View terminals' : 'Hide terminals';
+      if (label) label.textContent = expanded ? 'View gateways' : 'Hide gateways';
     });
-    root().querySelectorAll('[data-terminal-toggle]').forEach(button => {
+    root().querySelectorAll('[data-gateway-toggle]').forEach(button => {
       button.addEventListener('click', () => {
         const expanded = button.getAttribute('aria-expanded') === 'true';
         const details = root().querySelector('#' + button.getAttribute('aria-controls'));
@@ -164,7 +163,7 @@
         ['Cash in Drawer', U.money(96400), 'wallet', '', 'Shift A'],
         ['Approvals Pending', '3', 'check', 'amber', 'Requires review']
       ],
-      operationRows: [['Team on shift', 'Funke Ade · Emeka Obi · Halima Sule', 'users'], ['POS terminals', '2 demo terminals', 'cart'], ['Low-stock products', '6', 'alert']]
+      operationRows: [['Team on shift', 'Funke Ade · Emeka Obi · Halima Sule', 'users'], ['Payment gateways', 'Moniepoint · Paystack · Flutterwave', 'wallet'], ['Low-stock products', '6', 'alert']]
     },
     bakery: {
       trendTitle: 'Bakery sales — last 7 days', operationTitle: 'Bakery production & materials', operationHref: '#/app/manufacturing', operationLabel: 'Open production',
@@ -266,7 +265,7 @@
     } else {
       kpis = [salesKpi, transactionKpi, kpi('Average Basket', U.money(average), 'wallet', '', 'Per transaction'), pendingKpi];
       const employees = Store.DEMO.employees || [];
-      operationRows = [['Team on shift', U.num(employees.length) + ' staff', 'users'], ['POS terminals', U.num(collectionSnapshot(session).terminals.length), 'cart'], ['Low-stock products', U.num(st.lowStock), 'alert']];
+      operationRows = [['Team on shift', U.num(employees.length) + ' staff', 'users'], ['Payment gateways', U.num(collectionSnapshot(session).gateways.length), 'wallet'], ['Low-stock products', U.num(st.lowStock), 'alert']];
     }
     const snapshot = collectionSnapshot(session);
     return `<div class="kpi-grid">${kpis.join('')}</div>${collectionCards(snapshot, session.branch)}<div class="grid-2">${chartCard('ch-sales', config.trendTitle + ' — recorded')}${operationCard(config.operationTitle, operationRows, operationHref, operationLabel, false)}</div>${txnTable(st.txns.slice(0, 5))}`;
