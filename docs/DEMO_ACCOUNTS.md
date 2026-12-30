@@ -9,7 +9,7 @@ Phase 1 includes **one demo account for every role** (13 accounts). Each account
 ## How to sign in
 
 1. Open the app and go to `#/login`.
-2. Either click any account card under **“Logins / demo accounts — one for every role”** (one-click sign-in), or type the email + `123456` into the sign-in form. Each card also displays its email and six-digit password; manual demo login accepts exactly six digits.
+2. Either click any account card under **“Choose a dashboard to sign in”** (one-click sign-in), or open **Manual sign in** and type the email + `123456`. Each card shows the account holder, role, branch, email and six-digit password, plus its available modules; manual demo login accepts exactly six digits.
 3. Use the filter box on the login page to find an account by name, role or branch.
 
 ## Accounts

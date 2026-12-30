@@ -18,34 +18,78 @@
 
   const DASHBOARD_LABELS = { owner: 'Owner dashboard', director: 'Director dashboard', branch_manager: 'Branch dashboard', cashier: 'Cashier dashboard', accountant: 'Accountant dashboard', inventory: 'Inventory dashboard', warehouse: 'Warehouse dashboard', procurement: 'Procurement dashboard', marketer: 'Marketer dashboard', production: 'Production dashboard', logistics: 'Delivery dashboard', auditor: 'Auditor dashboard', super_admin: 'Platform dashboard' };
 
+  /* Presentation copy for the dashboard-selection cards. Authentication and
+     account data remain in config.js; this only describes each role's workspace. */
+  const CARD_COPY = {
+    owner: { title: 'Owner — Consolidated', description: 'Group-level P&L, branch compare, approvals, cash & risks. Sees every module.', features: ['Consolidated P&L & branch leaderboard', 'Branch create & hierarchy', 'Approvals queue (no self-approve)'] },
+    director: { title: 'Director — Group oversight', description: 'Monitor group performance, review approvals and compare branch results.', features: ['Group sales & profit visibility', 'Approval and exception review', 'Branch performance comparisons'] },
+    branch_manager: { title: 'Branch Manager — Branch operations', description: 'Run the branch day to day with sales, stock, staff and approvals in one place.', features: ['Branch sales & stock overview', 'POS and inventory tools', 'Team and approval workflows'] },
+    cashier: { title: 'Cashier — Sales desk', description: 'Process sales and find customers without access to back-office modules.', features: ['Fast POS checkout', 'Customer lookup', 'Pending sync visibility'] },
+    accountant: { title: 'Accountant — Finance & reconciliation', description: 'Work with income, expenses, payables and financial reports.', features: ['Income & expense tracking', 'Reconciliation workspace', 'Financial report generation'] },
+    inventory_controller: { title: 'Inventory Controller — Stock control', description: 'Manage products, stock movements and procurement visibility.', features: ['Product catalog management', 'Stock adjustments & counts', 'Procurement visibility'] },
+    warehouse_manager: { title: 'Warehouse Manager — Warehouse operations', description: 'Coordinate warehouse stock, bins and delivery movement.', features: ['Warehouse & bin oversight', 'Stock transfers and counts', 'Delivery visibility'] },
+    procurement_officer: { title: 'Procurement Officer — Buying & suppliers', description: 'Manage suppliers, purchase orders and goods receiving.', features: ['Supplier management', 'Purchase order workflows', 'Goods received notes'] },
+    marketer: { title: 'Marketer — Marketing & customers', description: 'Build customer relationships and track marketing targets and commissions.', features: ['Customer & CRM tools', 'Marketing targets & commissions', 'Campaign performance'] },
+    production_manager: { title: 'Production Manager — Production floor', description: 'Track production batches, materials and output against plan.', features: ['Production batch tracking', 'Material & recipe visibility', 'Output versus plan'] },
+    delivery_operator: { title: 'Delivery Operator — Logistics', description: 'Manage deliveries, waybills and dispatch status.', features: ['Delivery & waybill tracking', 'Dispatch management', 'Route status updates'] },
+    auditor: { title: 'Auditor — Read-only audit', description: 'Review transactions, exceptions and audit flags without editing records.', features: ['Read-only transaction review', 'Exception & audit flags', 'Financial report access'] },
+    super_admin: { title: 'Platform Admin — Super administration', description: 'Manage tenant businesses, platform users and system support.', features: ['Tenant business management', 'Platform user administration', 'Uptime & support tickets'] }
+  };
+  const MODULE_LABELS = { dashboard: 'Dashboard', pos: 'POS Terminal', payments: 'Payments', products: 'Products', inventory: 'Inventory', customers: 'Customers', suppliers: 'Suppliers', finance: 'Finance', hr: 'HR & Payroll', marketing: 'Marketing', manufacturing: 'Manufacturing', logistics: 'Logistics', reports: 'Reports', subscription: 'Subscription', settings: 'Settings' };
+  const ROLE_ICONS = { owner: 'grid', director: 'chart', branch_manager: 'store', cashier: 'cart', accountant: 'wallet', inventory_controller: 'layers', warehouse_manager: 'box', procurement_officer: 'truck', marketer: 'megaphone', production_manager: 'factory', delivery_operator: 'route', auditor: 'shield', super_admin: 'settings' };
+
+  function modulesForRole(roleKey) {
+    const items = MIBOS_NAV.reduce((all, section) => all.concat(section.items), []);
+    const seen = new Set();
+    const allowed = [];
+    for (const item of items) {
+      if ((item.roles === '*' || item.roles.includes(roleKey)) && !seen.has(item.key)) {
+        seen.add(item.key);
+        allowed.push(item);
+      }
+    }
+    return allowed.map(item => MODULE_LABELS[item.key] || item.label);
+  }
+
   function loginPage() {
     const demoPasswordAttributes = MIBOS_CONFIG.liveMode ? '' : 'inputmode="numeric" minlength="6" pattern="[0-9]{6}" maxlength="6"';
     const cards = MIBOS_DEMO_ACCOUNTS.map(a => {
       const role = MIBOS_ROLES[a.role] || {};
-      return `<button type="button" class="demo-account" data-role="${a.role}" data-email="${U.escapeHtml(a.email)}" title="Sign in as ${U.escapeHtml(role.label || a.role)}"><span class="avatar">${U.escapeHtml(U.initials(a.name))}</span><span class="demo-account-main"><strong>${U.escapeHtml(a.name)}</strong><small>${U.escapeHtml(role.label || a.role)} · ${U.escapeHtml(a.branch)}</small><small>Email: ${U.escapeHtml(a.email)}</small><small>Password: <code>${U.escapeHtml(a.password)}</code></small></span><span class="badge badge-neutral">${U.escapeHtml(DASHBOARD_LABELS[role.dashboard] || 'Dashboard')}</span></button>`;
+      const copy = CARD_COPY[a.role] || { title: `${role.label || a.role} — Dashboard`, description: `Open the ${role.label || a.role} workspace for ${a.branch}.`, features: ['Role-specific dashboard', 'Assigned modules only', 'Demo account access'] };
+      const modules = modulesForRole(a.role);
+      const visibleModules = modules.slice(0, 6);
+      const allAccess = (role.permissions || []).includes('*');
+      const shortRole = copy.title.split(' — ')[0];
+      return `<button type="button" class="demo-account" data-role="${U.escapeHtml(a.role)}" data-email="${U.escapeHtml(a.email)}" title="Sign in to ${U.escapeHtml(DASHBOARD_LABELS[role.dashboard] || 'dashboard')}" aria-label="Sign in as ${U.escapeHtml(a.name)}">
+        <span class="demo-account-top"><span class="demo-account-icon">${U.icon(ROLE_ICONS[a.role] || 'grid')}</span><span class="demo-account-badges"><span class="badge badge-neutral">${allAccess ? 'All access' : 'Role access'}</span><span class="badge badge-neutral">${allAccess ? 'All plans' : 'Demo plan'}</span></span></span>
+        <span class="demo-account-title">${U.escapeHtml(copy.title)}</span>
+        <span class="demo-account-description">${U.escapeHtml(copy.description)}</span>
+        <span class="demo-account-features">${copy.features.map(feature => `<span class="demo-account-feature"><span class="demo-feature-dot"></span><span>${U.escapeHtml(feature)}</span></span>`).join('')}</span>
+        <span class="demo-account-modules">${visibleModules.map(label => `<span class="demo-module-pill">${U.escapeHtml(label)}</span>`).join('')}${modules.length > visibleModules.length ? `<span class="demo-module-pill demo-module-more">+${modules.length - visibleModules.length} modules</span>` : ''}</span>
+        <span class="demo-account-footer"><span class="demo-account-credentials"><span class="demo-account-email">${U.icon('mail')}<span class="sr-only">Email: </span>${U.escapeHtml(a.email)}</span><span class="demo-account-meta">${U.escapeHtml(shortRole)} • ${U.escapeHtml(a.name)} • ${U.escapeHtml(a.branch)} • ${U.escapeHtml(a.business)}</span><span class="demo-account-password">Password: <code>${U.escapeHtml(a.password)}</code></span></span><span class="demo-account-signin">Sign in <span aria-hidden="true">→</span></span></span>
+      </button>`;
     }).join('');
-    root().innerHTML = `<div class="auth-shell">
-      <aside class="auth-aside"><a class="brand" href="#/" style="color:#fff"><span class="brand-mark"><img src="/icons/icon-192.png" alt="" width="92" height="92"></span><span class="brand-text">MANAB-IBO<small>Intelligent Business Operations</small></span></a>
-        <div><h2 style="color:#fff;font-size:1.6rem;margin-bottom:10px">Welcome back</h2><p style="color:#B9CADC">Sign in to your MANAB-IBO workspace, or pick a demo account to explore its dashboard.</p>
-        <ul class="checklist" style="margin-top:20px">${['Multi-branch operations', 'Offline POS with sync', 'Role-based access for your whole team'].map(x => `<li style="color:#D7E3EF">${U.icon('check')}<span>${x}</span></li>`).join('')}</ul></div>
-        <p style="font-size:.75rem;color:#728CA6">${MIBOS_CONFIG.liveMode ? 'Connected to the MANAB-IBO server — sign-in and password resets are handled server-side.' : 'Demo build — authentication runs against the labelled development adapter until the backend is connected.'}<br>Powered by Manab Technologies</p></aside>
-      <main class="auth-panel" id="main-root"><div class="auth-login-wrap">
-        <h1>Sign in</h1><p class="auth-sub">Enter a demo account email and password, or tap an account card below for one-click sign-in.</p>
-        <form id="login-form" novalidate>
-          <div class="field"><label for="li-email">Email address</label><input class="input" id="li-email" type="email" autocomplete="email" required placeholder="owner@demo.manabibo.com"></div>
-          <div class="field"><label for="li-pass">Password</label><input class="input" id="li-pass" type="password" autocomplete="current-password" required placeholder="${MIBOS_CONFIG.liveMode ? 'Your password' : '123456'}" ${demoPasswordAttributes}></div>
-          <div class="flex items-center justify-between" style="margin:2px 0 14px"><label class="checkbox-row"><input type="checkbox" checked> Remember me</label><a href="#/forgot-password">Forgot password?</a></div>
-          <button class="btn btn-primary btn-block" type="submit">Sign in</button>
-        </form>
-        <div class="demo-accounts-head" id="demo-accounts">
-          <h2>Logins / demo accounts — one for every role</h2>
-          <p>Each card shows the email and six-digit password. Click a card to open its dashboard. Shared demo password: <code>${U.escapeHtml(MIBOS_DEMO_PASSWORD)}</code>.</p>
-          <div class="field" style="margin-top:12px"><input class="input" id="demo-search" type="search" placeholder="Filter by name, role or branch..." aria-label="Filter demo accounts"></div>
-          <div class="demo-accounts-grid">${cards}</div>
-          <p class="hint" id="demo-none" hidden>No demo account matches your filter.</p>
-        </div>
+    root().innerHTML = `<div class="demo-login-page">
+      <main class="demo-login-container" id="main-root">
+        <header class="demo-login-header">
+          <div class="demo-login-heading"><span class="demo-login-eye">${U.icon('eye')}</span><h1>Choose a dashboard to sign in</h1></div>
+          <span class="demo-auto-login">Click any card → auto login</span>
+        </header>
+        <p class="demo-login-intro">Each card is a demo account. Email shown is the login. Password is always <code>${U.escapeHtml(MIBOS_DEMO_PASSWORD)}</code>. You land on that dashboard and see only its modules.</p>
+        <div class="demo-login-toolbar"><input class="input" id="demo-search" type="search" placeholder="Filter by name, role, branch or email..." aria-label="Filter demo accounts"></div>
+        <div class="demo-accounts-list" id="demo-accounts">${cards}</div>
+        <p class="hint" id="demo-none" hidden>No demo account matches your filter.</p>
+        <details class="manual-login-panel">
+          <summary>${MIBOS_CONFIG.liveMode ? 'Manual sign in / real account' : 'Manual sign in'}</summary>
+          <form id="login-form" novalidate>
+            <div class="field"><label for="li-email">Email address</label><input class="input" id="li-email" type="email" autocomplete="email" required placeholder="owner@demo.manabibo.com"></div>
+            <div class="field"><label for="li-pass">Password</label><input class="input" id="li-pass" type="password" autocomplete="current-password" required placeholder="${MIBOS_CONFIG.liveMode ? 'Your password' : '123456'}" ${demoPasswordAttributes}></div>
+            <div class="flex items-center justify-between" style="margin:2px 0 14px"><label class="checkbox-row"><input type="checkbox" checked> Remember me</label><a href="#/forgot-password">Forgot password?</a></div>
+            <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+          </form>
+        </details>
         <div class="auth-foot">New to MANAB-IBO? <a href="#/register">Create an account</a></div>
-      </div></main>
+      </main>
     </div>`;
 
     async function signInWith(account) {
