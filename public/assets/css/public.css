@@ -253,7 +253,9 @@ body.public-body { background: #fff; }
 .demo-account-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .demo-account-main strong { font-size: .86rem; color: var(--navy); }
 .demo-account-main small { font-size: .72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demo-account-main small code { padding: 2px 5px; border-radius: 4px; background: var(--navy-100); color: var(--navy); font-weight: 700; letter-spacing: .05em; }
 .demo-account .badge { flex: none; }
+.demo-account:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
 @media (max-width: 560px) {
   .demo-accounts-grid { grid-template-columns: 1fr; }
   .demo-account .badge { display: none; }

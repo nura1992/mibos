@@ -5,7 +5,7 @@ This runbook takes the project from checkout to a running pilot. There are two b
 - **Node reference backend** (`server/server.js`) — zero dependencies, serves the frontend itself. Best for demos, training, and short pilots. State is in-memory unless `MIBOS_DATA_FILE` is set (Phase 10).
 - **Laravel backend** (`laravel/`) — the production target (PHP 8.3+, database-backed). The frontend is served statically and `/api` is proxied to Laravel (same-origin, so cookie sessions + CSRF work unchanged).
 
-Demo accounts (all backends): the 13 accounts in [`DEMO_ACCOUNTS.md`](DEMO_ACCOUNTS.md), password `Demo@123` (change/disable before any real-data pilot).
+Demo accounts (all backends): the 13 accounts in [`DEMO_ACCOUNTS.md`](DEMO_ACCOUNTS.md), password `123456` (change/disable before any real-data pilot).
 
 ---
 
@@ -105,7 +105,7 @@ Unconfigured providers return `503 Payment provider not configured.`; bad signat
 
 1. Pick a backend (A for a quick try, B for real data). Set `NODE_ENV=production` (Node) / `APP_ENV=production` + `APP_DEBUG=false` (Laravel), strong `APP_KEY`.
 2. Serve over HTTPS; `?live=1` for the real app (the plain URL is demo mode).
-3. Change or disable the 13 demo accounts (`Demo@123`) before entering real business data; register your real owner account instead.
+3. Change or disable the 13 demo accounts (`123456`) before entering real business data; register your real owner account instead.
 4. Configure mail and test a password reset end-to-end (forgot → inbox → link → new password). On Node without SMTP, reset mail lands in `server/outbox.jsonl` and the token is echoed in the API response only when `NODE_ENV` is not `production`.
 5. Run one sale in the POS (live mode) and confirm the receipt shows `confirmedByServer`; queue one while offline (DevTools → Network offline) and watch it auto-confirm on reconnect (Phase 9).
 6. Enable payment providers one at a time (secret → register webhook → test transaction → watch it settle as `confirmed`).

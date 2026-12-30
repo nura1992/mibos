@@ -27,7 +27,7 @@ npm start
 npm run start:static
 ```
 
-Demo login in live mode: pick any account card on `#/login` (email + `Demo@123`) — credentials are verified by the server (scrypt-hashed passwords, never plaintext).
+Demo login in live mode: pick any account card on `#/login` (email + `123456`) — credentials are verified by the server (scrypt-hashed passwords, never plaintext).
 
 ## 3. API contract (implemented)
 

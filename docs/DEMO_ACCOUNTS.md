@@ -2,14 +2,14 @@
 
 Phase 1 includes **one demo account for every role** (13 accounts). Each account signs in with the shared demo password and opens its own role-specific dashboard plus the sidebar modules its permissions allow.
 
-**Password for all demo accounts:** `Demo@123`
+**Password for all demo accounts:** `123456`
 
-> These are public development credentials for the Phase 1 frontend only. In production they are replaced by real Laravel users with server-assigned roles — accounts are defined in `public/assets/js/config.js` (`MIBOS_DEMO_ACCOUNTS`).
+> These are public development credentials for the frontend demo, Node reference backend, and Laravel seeder. They are not production credentials; change or disable them before a real-data pilot. The six-digit format applies to these demo logins only — registration and password reset still require at least eight characters. Frontend accounts are defined in `public/assets/js/config.js` (`MIBOS_DEMO_ACCOUNTS`).
 
 ## How to sign in
 
 1. Open the app and go to `#/login`.
-2. Either click any account card under **“Demo accounts — one for every role”** (one-click sign-in), or type the email + `Demo@123` into the sign-in form.
+2. Either click any account card under **“Logins / demo accounts — one for every role”** (one-click sign-in), or type the email + `123456` into the sign-in form. Each card also displays its email and six-digit password; manual demo login accepts exactly six digits.
 3. Use the filter box on the login page to find an account by name, role or branch.
 
 ## Accounts
@@ -30,7 +30,7 @@ Phase 1 includes **one demo account for every role** (13 accounts). Each account
 | 12 | Auditor | Folake Bankole | `auditor@demo.manabibo.com` | Head Office | Auditor — read-only: reviewed transactions, exceptions, audit flags |
 | 13 | Platform Super Administrator | Manab Platform Admin | `superadmin@demo.manabibo.com` | Manab Technologies (Platform) | Super Admin — tenants, active users, uptime, support tickets |
 
-All accounts use the business **Demo Enterprise Ltd** (except Super Administrator: **Manab Technologies**) and the password **`Demo@123`**. The production-manager account uses the **Bakery** industry profile, so its labels adapt (e.g. *Baked Item*); the rest use **Retail & Supermarket**.
+All accounts use the business **Demo Enterprise Ltd** (except Super Administrator: **Manab Technologies**) and the password **`123456`**. The production-manager account uses the **Bakery** industry profile, so its labels adapt (e.g. *Baked Item*); the rest use **Retail & Supermarket**.
 
 ## Notes
 

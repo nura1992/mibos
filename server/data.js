@@ -560,7 +560,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "16d823bc118f8e17482654eaabe7b08a",
-      "passwordHash": "faa6af0a88f62a4766bba047bdab5b6c74da275ebcc6f7656c736b0187dc5c277431da5936d4dace04194cf3a52afa918025c78d0505a2e54590ce485dab19e8"
+      "passwordHash": "7f81a1e95ec3f74e76a6aee6efd59c30bf130690526e0417ffa6e3124349baae7f93f455229d28caa3c67aaababa4e72d935b96b4e1c86ccbe91fb2900287ef3"
     },
     {
       "role": "director",
@@ -570,7 +570,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "c463e9ba1548149c23cc11f0d923438d",
-      "passwordHash": "ee1c6cc54d062f33516ace75c8dc41e6869c03526f2a2333f2567c9ab5ac40137ff10cd842e80f87d2a7ffefafac61aced456525d76991d4c7607d959fd29bce"
+      "passwordHash": "9f1860ecfd168f3f9eb8d46bc7b0da9eb90102a6d6e493d9a90f96a5a197478e1ba0ec75005ec8b0613253e8acd8049b03f5bc7c94716d87de394a01aeada663"
     },
     {
       "role": "branch_manager",
@@ -580,7 +580,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "76a319803c2e746f521349af170ab9b9",
-      "passwordHash": "439e64dd62fcc0907d6a84d0d9b08ee0e15295a108b3d5322880e593b8366a6497fa14c05844c047ddd9dbf7f619ce0d86bc2a480639fe20ae1d9b2446e593f7"
+      "passwordHash": "7d6baa4c8081931c801a12f263600226611157398a79881acba7adb0c0c9061cd76c6a82c8cb35f82860aa7bcbe773526f28e45928d2774b55371328e4e519a7"
     },
     {
       "role": "cashier",
@@ -590,7 +590,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "fd19452de155c588d9991bd6dfb97213",
-      "passwordHash": "ef1de9b6807d1222cb0dede81331df7f25b8956cea7ba4cdb93c7979205974eb242a1944adcc57e962e0b0bc53524b37dbe4736673acf4726875c24232808556"
+      "passwordHash": "cea95da0c909e788a7e47f641871768ffa686bfd8d86df42279ed3cc2a926e9edcaf515289418b88acac9888d52aebd7ebaef7f58074cb1e3095a9ce8b36ad33"
     },
     {
       "role": "accountant",
@@ -600,7 +600,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "e41ac7288b6620a6f4fb93f81233c399",
-      "passwordHash": "916acab572e1d1b023b62d951694d2fb5a49d407034725a693674caa620380283617ea231492d5c3e21c4ab33bcb03152e5632ba0c2933551abdf271d4849208"
+      "passwordHash": "dc4696a644391378358a2c58917ae9838fffa2c8f1c3325cb1ff7c52b7d0133e008cc30720fe5be7768e3946e4ab4e778c75392ed69271356cd9b6d2e39112ac"
     },
     {
       "role": "inventory_controller",
@@ -610,7 +610,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "0e8468ea574d0f0474195fe2e2f1dcd2",
-      "passwordHash": "17c2e23a666f4d0911f862c0dc6828cff9cb66539862f0ff99fbd1a81ead31757c5f513947d5967a9941bb7feeac58cd8f71cdd6161f13280dc561325ca07ec0"
+      "passwordHash": "8cb492dfc04a597fa6e1dca83f14f31d86c9d60979775c7ea2608279bbb4264587f2be16baaad7d4dc85cbd78f701f00255e01069c58b36af1891826e0321081"
     },
     {
       "role": "warehouse_manager",
@@ -620,7 +620,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "84e44125910ebeed9eda60107e6bd295",
-      "passwordHash": "92b72a9b8bc0a37e6ff165ea95053b49bb35bd7870ec37ce7d92b56b735d4c4e4e5f5b03f8a1c952b996a24ba25207ff2bd0b85b6451cfd223a467e29710267b"
+      "passwordHash": "7818b09aff917eb8b346e1d2c3c0266317d2da2214530c94d57f6d4637b9b248c9fc10df5e48a2c12e1328c14498b54ef063de229904b1714b1f1f1d9442940c"
     },
     {
       "role": "procurement_officer",
@@ -630,7 +630,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "e86d787c8fdf06d2e01da6a6be1dd225",
-      "passwordHash": "2b7237ca2aaa2fed1c1cf1cce3f45f2c391245921c02f95fecb1e58e357f80daa4568c3ea032112cee486b4c224555672be29ef62ab3fa50ed7bfa11a4bd1aef"
+      "passwordHash": "5f6daf17af2984e3131f092a8e38d6fdd0f6f2a680d31b8b454cc9fbb4d2e55b8281f63a20fb9c138c5b3886f4abe35f89ffb512ab92cb1b44f6284526137a3d"
     },
     {
       "role": "marketer",
@@ -640,7 +640,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "4d4e03341f5742f21cb9d48ec20aa37c",
-      "passwordHash": "e94279aa01f659a98d1ab1eeec2b9693aad355b2147e431bab60a3e5f56cb5fa1537513a371249e9942bd284f248726caf0326f0b2a25860372aebcdfc1add2d"
+      "passwordHash": "7400273d7560ba8975e7028110c0c7947d3d70471b6ec32fe3352df843d718bff8b9e83c059730bb0f771b74c17df9742035bb0bf76cf5297f61e7e8a32a781d"
     },
     {
       "role": "production_manager",
@@ -650,7 +650,7 @@ const DB = {
       "industry": "bakery",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "35fff83e5287f38049db52ff86449796",
-      "passwordHash": "a4fa034acb5da15ab60a3cae9635538b1673a381f2ed851000154b0e439a17bc2460e5cf576e30f3eb067cc97a7a604ef01bfdc06fdbebd21713d47e535ccef8"
+      "passwordHash": "5cf9010fee63372d0463ec41df8caaac2b48ae668f4e8971a57a69f3e067c65d34746906a943b592bd6da0b4b305f2c0c34e8f1a4d967d191a1d8234c5ea6418"
     },
     {
       "role": "delivery_operator",
@@ -660,7 +660,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "7554d7ea6f209437c40d96e675f013d0",
-      "passwordHash": "d56c46214aa3e3ffa3e07c864562079019bd7198a02983d91b5e038603fc79d70f09dafacfd35ef374b718536ae37963328bf9166c0f2006973efdfd2ac59793"
+      "passwordHash": "258a785edeea06bf752da53dd793f690c9b73a94e933593d4f7fc5d40e3c8d819a790f6920a0a7e68a9e61653f512a6e6db664357235f915f983861089f711c7"
     },
     {
       "role": "auditor",
@@ -670,7 +670,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Demo Enterprise Ltd",
       "passwordSalt": "5e0ee71297a0a9665fef0dbdbee7427d",
-      "passwordHash": "f72ee4e3329ea83835ff2d9c370eff50a6b3c7ba4654fc0888002f25766d017e1943ea0980bae2ecb45896789c45f74a02f660f9cea39812b2b2518677af66af"
+      "passwordHash": "59c3b7f8512ab41933b7fde6f50e042ffbaf6c54cb33dd638a21fba85ff9ff650e2b55e63fad9bcc07818e47d17e00a1fadc5805af291af2cc3dfa752e2a2a6b"
     },
     {
       "role": "super_admin",
@@ -680,7 +680,7 @@ const DB = {
       "industry": "supermarket",
       "business": "Manab Technologies",
       "passwordSalt": "3436dd935ed528d242c452ccd8b764bd",
-      "passwordHash": "a123627eb14f16405eecc491aa430690d95d41953b182db25f62796cadd90b247dd62beef04abf25b66788931b0d71b52f027ef581745c9d0c3be6f0bd27c6ea"
+      "passwordHash": "26dd140afeb4ff9982e11adc432b77a0f4adc796129b338da896d5431cf4c49ca49b5ed8fc4d6bd11e00507ac07f0baf9e3d2a297e52e787736294daa8d670c5"
     }
   ]
 };

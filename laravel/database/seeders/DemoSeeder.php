@@ -20,7 +20,7 @@ class DemoSeeder extends Seeder
 {
     /**
      * The 13 Phase 1 demo accounts (docs/DEMO_ACCOUNTS.md).
-     * All use the public demo password Demo@123 — development only.
+     * All use the public six-digit demo password 123456 — development only.
      */
     private const ACCOUNTS = [
         ['owner', 'Chinedu Eze', 'owner@demo.manabibo.com', 'Ikeja Central', 'supermarket', 'Demo Enterprise Ltd'],
@@ -45,7 +45,7 @@ class DemoSeeder extends Seeder
                 ['email' => $email],
                 [
                     'name' => $name,
-                    'password' => 'Demo@123',
+                    'password' => '123456',
                     'role' => $role,
                     'branch' => $branch,
                     'industry' => $industry,

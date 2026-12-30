@@ -19,9 +19,10 @@
   const DASHBOARD_LABELS = { owner: 'Owner dashboard', director: 'Director dashboard', branch_manager: 'Branch dashboard', cashier: 'Cashier dashboard', accountant: 'Accountant dashboard', inventory: 'Inventory dashboard', warehouse: 'Warehouse dashboard', procurement: 'Procurement dashboard', marketer: 'Marketer dashboard', production: 'Production dashboard', logistics: 'Delivery dashboard', auditor: 'Auditor dashboard', super_admin: 'Platform dashboard' };
 
   function loginPage() {
+    const demoPasswordAttributes = MIBOS_CONFIG.liveMode ? '' : 'inputmode="numeric" minlength="6" pattern="[0-9]{6}" maxlength="6"';
     const cards = MIBOS_DEMO_ACCOUNTS.map(a => {
       const role = MIBOS_ROLES[a.role] || {};
-      return `<button type="button" class="demo-account" data-role="${a.role}" data-email="${U.escapeHtml(a.email)}" title="Sign in as ${U.escapeHtml(role.label || a.role)}"><span class="avatar">${U.escapeHtml(U.initials(a.name))}</span><span class="demo-account-main"><strong>${U.escapeHtml(a.name)}</strong><small>${U.escapeHtml(role.label || a.role)} · ${U.escapeHtml(a.branch)}</small><small>${U.escapeHtml(a.email)}</small></span><span class="badge badge-neutral">${U.escapeHtml(DASHBOARD_LABELS[role.dashboard] || 'Dashboard')}</span></button>`;
+      return `<button type="button" class="demo-account" data-role="${a.role}" data-email="${U.escapeHtml(a.email)}" title="Sign in as ${U.escapeHtml(role.label || a.role)}"><span class="avatar">${U.escapeHtml(U.initials(a.name))}</span><span class="demo-account-main"><strong>${U.escapeHtml(a.name)}</strong><small>${U.escapeHtml(role.label || a.role)} · ${U.escapeHtml(a.branch)}</small><small>Email: ${U.escapeHtml(a.email)}</small><small>Password: <code>${U.escapeHtml(a.password)}</code></small></span><span class="badge badge-neutral">${U.escapeHtml(DASHBOARD_LABELS[role.dashboard] || 'Dashboard')}</span></button>`;
     }).join('');
     root().innerHTML = `<div class="auth-shell">
       <aside class="auth-aside"><a class="brand" href="#/" style="color:#fff"><span class="brand-mark"><img src="/icons/icon-192.png" alt="" width="92" height="92"></span><span class="brand-text">MANAB-IBO<small>Intelligent Business Operations</small></span></a>
@@ -32,13 +33,13 @@
         <h1>Sign in</h1><p class="auth-sub">Enter a demo account email and password, or tap an account card below for one-click sign-in.</p>
         <form id="login-form" novalidate>
           <div class="field"><label for="li-email">Email address</label><input class="input" id="li-email" type="email" autocomplete="email" required placeholder="owner@demo.manabibo.com"></div>
-          <div class="field"><label for="li-pass">Password</label><input class="input" id="li-pass" type="password" autocomplete="current-password" required placeholder="Demo@123"></div>
+          <div class="field"><label for="li-pass">Password</label><input class="input" id="li-pass" type="password" autocomplete="current-password" required placeholder="${MIBOS_CONFIG.liveMode ? 'Your password' : '123456'}" ${demoPasswordAttributes}></div>
           <div class="flex items-center justify-between" style="margin:2px 0 14px"><label class="checkbox-row"><input type="checkbox" checked> Remember me</label><a href="#/forgot-password">Forgot password?</a></div>
           <button class="btn btn-primary btn-block" type="submit">Sign in</button>
         </form>
         <div class="demo-accounts-head" id="demo-accounts">
-          <h2>Demo accounts — one for every role</h2>
-          <p>Password for all demo accounts: <code>${U.escapeHtml(MIBOS_DEMO_PASSWORD)}</code> · Each account opens its own role dashboard.</p>
+          <h2>Logins / demo accounts — one for every role</h2>
+          <p>Each card shows the email and six-digit password. Click a card to open its dashboard. Shared demo password: <code>${U.escapeHtml(MIBOS_DEMO_PASSWORD)}</code>.</p>
           <div class="field" style="margin-top:12px"><input class="input" id="demo-search" type="search" placeholder="Filter by name, role or branch..." aria-label="Filter demo accounts"></div>
           <div class="demo-accounts-grid">${cards}</div>
           <p class="hint" id="demo-none" hidden>No demo account matches your filter.</p>
@@ -81,6 +82,10 @@
       const email = document.getElementById('li-email').value.trim().toLowerCase();
       const password = document.getElementById('li-pass').value;
       if (!email) { U.toast('Enter your email address.', 'error'); return; }
+      if (!MIBOS_CONFIG.liveMode && !/^\d{6}$/.test(password)) {
+        U.toast('Demo password must be exactly 6 digits.', 'error');
+        return;
+      }
       if (MIBOS_CONFIG.liveMode) {
         // Live mode: authenticate against the server (any account, not just demos).
         try {
@@ -94,7 +99,7 @@
       }
       const account = MIBOS_DEMO_ACCOUNTS.find(a => a.email === email);
       if (!account) { U.toast('No demo account with that email. Pick an account card below or create a free account.', 'error'); return; }
-      if (password !== account.password) { U.toast('Incorrect password. All demo accounts use the password shown above the account list.', 'error'); return; }
+      if (password !== account.password) { U.toast('Incorrect password. Demo accounts use the six-digit password shown on each card.', 'error'); return; }
       await signInWith(account);
     });
   }

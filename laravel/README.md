@@ -25,7 +25,7 @@ php artisan serve --port=8000
 
 Seeded demo accounts: the same 13 accounts as the frontend demo
 (`owner@demo.manabibo.com` … `superadmin@demo.manabibo.com`, password
-`Demo@123`) — see `../docs/DEMO_ACCOUNTS.md`. **Change/disable these in
+`123456`) — see `../docs/DEMO_ACCOUNTS.md`. **Change/disable these in
 production.**
 
 Smoke checks:

@@ -19,7 +19,7 @@ python3 -m http.server 8000 --bind 0.0.0.0 --directory public
 
 ```bash
 npm start   # Node reference backend: API + frontend on http://localhost:8000
-# open http://localhost:8000/?live=1#/login   (demo accounts, password Demo@123)
+# open http://localhost:8000/?live=1#/login   (demo accounts, password 123456)
 ```
 
 Live mode uses httpOnly cookie sessions + CSRF against the Phase 2 API contract; POS sales are confirmed by the server and reports download as CSV. The contract is implemented twice with identical routes/shapes: the Node reference backend (`server/server.js`, hardened in Phase 3 with login rate limiting + security headers) and the production **Laravel 13** app in [`laravel/`](laravel/README.md) (`composer install && php artisan migrate --seed && php artisan serve`). See **[docs/PHASE_2_BACKEND_INTEGRATION.md](docs/PHASE_2_BACKEND_INTEGRATION.md)** (contract) and **[docs/PHASE_3_LARAVEL_AND_HARDENING.md](docs/PHASE_3_LARAVEL_AND_HARDENING.md)** (Laravel port, hardening, E2E evidence).

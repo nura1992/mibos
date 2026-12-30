@@ -24,7 +24,7 @@ class Phase2ContractTest extends TestCase
         $this->seed(DemoSeeder::class);
     }
 
-    private function loginAs(string $email, string $password = 'Demo@123'): void
+    private function loginAs(string $email, string $password = '123456'): void
     {
         $this->postJson('/api/auth/login', ['email' => $email, 'password' => $password])
             ->assertOk();
@@ -46,7 +46,7 @@ class Phase2ContractTest extends TestCase
         $this->postJson('/api/auth/login', ['email' => 'owner@demo.manabibo.com', 'password' => 'nope-nope'])
             ->assertUnauthorized();
 
-        $this->postJson('/api/auth/login', ['email' => 'owner@demo.manabibo.com', 'password' => 'Demo@123'])
+        $this->postJson('/api/auth/login', ['email' => 'owner@demo.manabibo.com', 'password' => '123456'])
             ->assertOk()
             ->assertJsonPath('data.role', 'owner');
 

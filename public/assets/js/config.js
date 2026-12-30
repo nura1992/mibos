@@ -103,7 +103,7 @@
   /* Demo accounts — one per role for frontend exploration (Phase 1 only).
      In production these are replaced by real Laravel users with server-assigned
      roles; passwords here are public demo credentials, never real secrets. */
-  const DEMO_PASSWORD = 'Demo@123';
+  const DEMO_PASSWORD = '123456';
   const DEMO_ACCOUNTS = [
     { role: 'owner', name: 'Chinedu Eze', email: 'owner@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Ikeja Central', industry: 'supermarket', business: 'Demo Enterprise Ltd' },
     { role: 'director', name: 'Fatima Bello', email: 'director@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Head Office', industry: 'supermarket', business: 'Demo Enterprise Ltd' },
