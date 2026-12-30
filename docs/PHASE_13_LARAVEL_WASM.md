@@ -15,7 +15,7 @@ The dependency tree and generated autoloader are test scaffolding outside the re
 
 ## Verification result
 
-The HTTP-kernel smoke harness boots the real application, runs fresh migrations and `DemoSeeder`, and drives requests with cookie jars and CSRF tokens. The final run passed **66/66 checks**, covering:
+The HTTP-kernel smoke harness boots the real application, runs fresh migrations and `DemoSeeder`, and drives requests with cookie jars and CSRF tokens. The final run passed **79/79 checks**, covering:
 
 - application boot, migrations, and demo seeding;
 - health, CSRF, login, registration, profile, onboarding, and workspace reads;
@@ -27,8 +27,8 @@ The HTTP-kernel smoke harness boots the real application, runs fresh migrations 
 - employees, marketers, production batches, and deliveries;
 - CSV and JSON report generation/download;
 - generic forgot-password responses, broker-token reset, single-use tokens, and new-password login;
-- provider-disabled status, unconfigured webhook 503, invalid signature 401, valid Paystack HMAC-SHA512 confirmation, and persisted payment status;
-- dashboard payloads and model-not-found 404 shapes.
+- provider-disabled status, unconfigured webhook 503, invalid signatures 401, valid Paystack/Flutterwave/Moniepoint confirmations, amount-mismatch 422, and persisted payment status;
+- all 13 dashboard variants, role-specific allowed/denied writes, dashboard payloads, and model-not-found 404 shapes.
 
 Additional checks:
 
@@ -38,7 +38,7 @@ Additional checks:
 
 ## Scope and remaining host checks
 
-This is an HTTP-kernel smoke suite, not a claim that the complete PHPUnit suite ran under PHP-WASM. A separate PHPUnit attempt encountered a PHP-WASM test-lifecycle crash, so it is not reported as a passing result. The reliable 66-check HTTP suite is the runtime evidence for this phase.
+This is an HTTP-kernel smoke suite, not a claim that the complete PHPUnit suite ran under PHP-WASM. A separate PHPUnit attempt encountered a PHP-WASM test-lifecycle crash, so it is not reported as a passing result. The reliable 79-check HTTP suite is the runtime evidence for this phase.
 
 Before a production pilot, still run on a PHP 8.3+ host with Composer dependencies installed:
 
