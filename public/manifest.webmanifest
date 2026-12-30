@@ -1,0 +1,20 @@
+{
+  "name": "MANAB-IBO — Intelligent Business Operations",
+  "short_name": "MANAB-IBO",
+  "description": "Multi-branch ERP and CRM for retail, pharmacy, bakery, wholesale, boutique and factory operations.",
+  "start_url": "/#/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#10243A",
+  "orientation": "any",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Dashboard", "url": "/#/app/dashboard" },
+    { "name": "Point of Sale", "url": "/#/app/pos" },
+    { "name": "Products", "url": "/#/app/products" }
+  ]
+}

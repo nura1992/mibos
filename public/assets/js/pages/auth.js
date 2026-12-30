@@ -1,0 +1,221 @@
+/* MANAB-IBO Auth & Onboarding */
+(function (global) {
+  'use strict';
+  const U = global.UI;
+  const root = () => document.getElementById('app-root');
+  const indOptions = Object.entries(MIBOS_INDUSTRIES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+  const roleOptions = Object.entries(MIBOS_ROLES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+
+  function shell(title, subtitle, formHtml, footerHtml) {
+    root().innerHTML = `<div class="auth-shell">
+      <aside class="auth-aside"><a class="brand" href="#/" style="color:#fff"><span class="brand-mark"><img src="/icons/icon-192.png" alt="" width="72" height="72"></span><span class="brand-text">MANAB-IBO<small>Intelligent Business Operations</small></span></a>
+        <div><h2 style="color:#fff;font-size:1.6rem;margin-bottom:10px">${U.escapeHtml(title)}</h2><p style="color:#B9CADC">${U.escapeHtml(subtitle)}</p>
+        <ul class="checklist" style="margin-top:20px">${['Multi-branch operations','Offline POS with sync','Role-based access for your whole team'].map(x => `<li style="color:#D7E3EF">${U.icon('check')}<span>${x}</span></li>`).join('')}</ul></div>
+        <p style="font-size:.75rem;color:#728CA6">${MIBOS_CONFIG.liveMode ? 'Connected to the MANAB-IBO server — sign-in and password resets are handled server-side.' : 'Demo build — authentication runs against the labelled development adapter until the backend is connected.'}<br>Powered by Manab Technologies</p></aside>
+      <main class="auth-panel" id="main-root"><div class="auth-card">${formHtml}<div class="auth-foot">${footerHtml}</div></div></main>
+    </div>`;
+  }
+
+  const DASHBOARD_LABELS = { owner: 'Owner dashboard', director: 'Director dashboard', branch_manager: 'Branch dashboard', cashier: 'Cashier dashboard', accountant: 'Accountant dashboard', inventory: 'Inventory dashboard', warehouse: 'Warehouse dashboard', procurement: 'Procurement dashboard', marketer: 'Marketer dashboard', production: 'Production dashboard', logistics: 'Delivery dashboard', auditor: 'Auditor dashboard', super_admin: 'Platform dashboard' };
+
+  function loginPage() {
+    const cards = MIBOS_DEMO_ACCOUNTS.map(a => {
+      const role = MIBOS_ROLES[a.role] || {};
+      return `<button type="button" class="demo-account" data-role="${a.role}" data-email="${U.escapeHtml(a.email)}" title="Sign in as ${U.escapeHtml(role.label || a.role)}"><span class="avatar">${U.escapeHtml(U.initials(a.name))}</span><span class="demo-account-main"><strong>${U.escapeHtml(a.name)}</strong><small>${U.escapeHtml(role.label || a.role)} · ${U.escapeHtml(a.branch)}</small><small>${U.escapeHtml(a.email)}</small></span><span class="badge badge-neutral">${U.escapeHtml(DASHBOARD_LABELS[role.dashboard] || 'Dashboard')}</span></button>`;
+    }).join('');
+    root().innerHTML = `<div class="auth-shell">
+      <aside class="auth-aside"><a class="brand" href="#/" style="color:#fff"><span class="brand-mark"><img src="/icons/icon-192.png" alt="" width="92" height="92"></span><span class="brand-text">MANAB-IBO<small>Intelligent Business Operations</small></span></a>
+        <div><h2 style="color:#fff;font-size:1.6rem;margin-bottom:10px">Welcome back</h2><p style="color:#B9CADC">Sign in to your MANAB-IBO workspace, or pick a demo account to explore its dashboard.</p>
+        <ul class="checklist" style="margin-top:20px">${['Multi-branch operations', 'Offline POS with sync', 'Role-based access for your whole team'].map(x => `<li style="color:#D7E3EF">${U.icon('check')}<span>${x}</span></li>`).join('')}</ul></div>
+        <p style="font-size:.75rem;color:#728CA6">${MIBOS_CONFIG.liveMode ? 'Connected to the MANAB-IBO server — sign-in and password resets are handled server-side.' : 'Demo build — authentication runs against the labelled development adapter until the backend is connected.'}<br>Powered by Manab Technologies</p></aside>
+      <main class="auth-panel" id="main-root"><div class="auth-login-wrap">
+        <h1>Sign in</h1><p class="auth-sub">Enter a demo account email and password, or tap an account card below for one-click sign-in.</p>
+        <form id="login-form" novalidate>
+          <div class="field"><label for="li-email">Email address</label><input class="input" id="li-email" type="email" autocomplete="email" required placeholder="owner@demo.manabibo.com"></div>
+          <div class="field"><label for="li-pass">Password</label><input class="input" id="li-pass" type="password" autocomplete="current-password" required placeholder="Demo@123"></div>
+          <div class="flex items-center justify-between" style="margin:2px 0 14px"><label class="checkbox-row"><input type="checkbox" checked> Remember me</label><a href="#/forgot-password">Forgot password?</a></div>
+          <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        </form>
+        <div class="demo-accounts-head" id="demo-accounts">
+          <h2>Demo accounts — one for every role</h2>
+          <p>Password for all demo accounts: <code>${U.escapeHtml(MIBOS_DEMO_PASSWORD)}</code> · Each account opens its own role dashboard.</p>
+          <div class="field" style="margin-top:12px"><input class="input" id="demo-search" type="search" placeholder="Filter by name, role or branch..." aria-label="Filter demo accounts"></div>
+          <div class="demo-accounts-grid">${cards}</div>
+          <p class="hint" id="demo-none" hidden>No demo account matches your filter.</p>
+        </div>
+        <div class="auth-foot">New to MANAB-IBO? <a href="#/register">Create an account</a></div>
+      </div></main>
+    </div>`;
+
+    async function signInWith(account) {
+      const emailEl = document.getElementById('li-email'), passEl = document.getElementById('li-pass');
+      if (emailEl) emailEl.value = account.email;
+      if (passEl) passEl.value = account.password;
+      try {
+        await API.login({ email: account.email, password: account.password, role: account.role, name: account.name, branch: account.branch, industry: account.industry, business: account.business });
+      } catch (err) { U.toast('Sign-in failed: ' + err.message, 'error'); return; }
+      const roleLabel = (MIBOS_ROLES[account.role] || {}).label || account.role;
+      U.toast('Signed in as ' + account.name + ' (' + roleLabel + ').', 'success');
+      Router.go('/app/dashboard');
+    }
+
+    root().querySelectorAll('.demo-account').forEach(card => card.addEventListener('click', () => {
+      const account = MIBOS_DEMO_ACCOUNTS.find(a => a.email === card.dataset.email);
+      if (account) signInWith(account);
+    }));
+
+    const demoSearch = document.getElementById('demo-search');
+    demoSearch.addEventListener('input', () => {
+      const q = demoSearch.value.trim().toLowerCase();
+      let visible = 0;
+      root().querySelectorAll('.demo-account').forEach(card => {
+        const show = !q || card.textContent.toLowerCase().includes(q);
+        card.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      document.getElementById('demo-none').hidden = visible > 0;
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = document.getElementById('li-email').value.trim().toLowerCase();
+      const password = document.getElementById('li-pass').value;
+      if (!email) { U.toast('Enter your email address.', 'error'); return; }
+      if (MIBOS_CONFIG.liveMode) {
+        // Live mode: authenticate against the server (any account, not just demos).
+        try {
+          const res = await API.login({ email, password });
+          const u = (res && res.data) || {};
+          Store.setSession(Object.assign({ email, offline: false }, u));
+          U.toast('Signed in.', 'success');
+          Router.go('/app/dashboard');
+        } catch (err) { U.toast('Sign-in failed: ' + err.message, 'error'); }
+        return;
+      }
+      const account = MIBOS_DEMO_ACCOUNTS.find(a => a.email === email);
+      if (!account) { U.toast('No demo account with that email. Pick an account card below or create a free account.', 'error'); return; }
+      if (password !== account.password) { U.toast('Incorrect password. All demo accounts use the password shown above the account list.', 'error'); return; }
+      await signInWith(account);
+    });
+  }
+
+  function registerPage() {
+    shell('Create your workspace', 'Set up your business in minutes.',
+      `<h1>Create account</h1><p class="auth-sub">Start your free 14-day trial.</p>
+       <form id="reg-form" novalidate>
+         <div class="field"><label for="rg-name">Full name</label><input class="input" id="rg-name" required autocomplete="name"></div>
+         <div class="field"><label for="rg-email">Work email</label><input class="input" id="rg-email" type="email" required autocomplete="email"></div>
+         <div class="field"><label for="rg-biz">Business name</label><input class="input" id="rg-biz" required></div>
+         <div class="field"><label for="rg-ind">Industry</label><select class="select" id="rg-ind">${indOptions}</select></div>
+         <div class="field"><label for="rg-pass">Password</label><input class="input" id="rg-pass" type="password" required minlength="8" autocomplete="new-password"><p class="hint">At least 8 characters.</p></div>
+         <label class="checkbox-row" style="margin-bottom:14px"><input type="checkbox" required> I agree to the <a href="#/terms">Terms</a> and <a href="#/privacy">Privacy Policy</a></label>
+         <button class="btn btn-primary btn-block" type="submit">Create account</button>
+       </form>`,
+      `Already have an account? <a href="#/login">Sign in</a>`);
+    document.getElementById('reg-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const payload = { name: document.getElementById('rg-name').value.trim(), email: document.getElementById('rg-email').value.trim(), business: document.getElementById('rg-biz').value.trim(), industry: document.getElementById('rg-ind').value, password: document.getElementById('rg-pass').value };
+      if (!payload.name || !payload.email || !payload.business) { U.toast('Complete all required fields.', 'error'); return; }
+      try {
+        await API.register(payload);
+        await API.login({ email: payload.email, password: payload.password, role: 'owner', name: payload.name, industry: payload.industry, business: payload.business, branch: 'Head Office' });
+      } catch (err) { U.toast('Registration failed: ' + err.message, 'error'); return; }
+      U.toast('Account created. Let us set up your business.', 'success');
+      Router.go('/onboarding');
+    });
+  }
+
+  function forgotPage() {
+    shell('Reset password', 'We will email you a secure reset link.',
+      `<h1>Forgot password</h1><p class="auth-sub">Enter the email on your account.</p>
+       <form id="fp-form"><div class="field"><label for="fp-email">Email address</label><input class="input" id="fp-email" type="email" required></div><button class="btn btn-primary btn-block" type="submit">Send reset link</button></form>`,
+      `<a href="#/login">Back to sign in</a>`);
+    document.getElementById('fp-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const res = await API.forgotPassword(document.getElementById('fp-email').value.trim());
+      U.toast(res.message || 'If an account exists, a reset link has been sent.', 'success');
+      // Dev servers surface the single-use token (no MTA configured); production
+      // delivers it only by email, so this branch simply never triggers there.
+      if (res && res.data && res.data.resetToken) {
+        U.toast('Dev mode: no mail server configured — taking you to the reset form with your token prefilled.', 'warning');
+        Router.go('/reset-password?token=' + encodeURIComponent(res.data.resetToken));
+      }
+    });
+  }
+
+  function resetPage() {
+    shell('Set new password', 'Choose a strong new password.',
+      `<h1>Reset password</h1><p class="auth-sub">Enter your new password below.</p>
+       <form id="rp-form"><div class="field"><label for="rp-email">Account email</label><input class="input" id="rp-email" type="email" required autocomplete="email" placeholder="owner@demo.manabibo.com"></div><div class="field"><label for="rp-token">Reset token</label><input class="input" id="rp-token" required autocomplete="one-time-code" placeholder="Token from your password-reset email"><p class="hint">Single-use token, valid for 60 minutes.</p></div><div class="field"><label for="rp-pass">New password</label><input class="input" id="rp-pass" type="password" required minlength="8"></div><button class="btn btn-primary btn-block" type="submit">Reset password</button></form>`,
+      `<a href="#/login">Back to sign in</a>`);
+    try { const tq = new URLSearchParams((window.location.hash.split('?')[1] || '')); const tt = tq.get('token'); if (tt) document.getElementById('rp-token').value = tt; } catch (err) { /* ignore */ }
+    document.getElementById('rp-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        const rpRes = await API.resetPassword({ email: document.getElementById('rp-email').value.trim(), token: document.getElementById('rp-token').value.trim(), password: document.getElementById('rp-pass').value });
+        U.toast(rpRes.message || 'Password updated. Please sign in.', 'success');
+      } catch (e) { U.toast('Reset failed: ' + e.message, 'error'); return; }
+      Router.go('/login');
+    });
+  }
+
+  /* Onboarding — 6 steps with progress */
+  const STEPS = ['Business', 'Industry', 'Branches', 'Warehouses', 'Staff', 'Plan'];
+  function onboardingPage() {
+    if (!Store.state.session) { Router.go('/register'); return; }
+    let step = 0;
+    const data = { business: Store.state.session.business || '', industry: Store.state.session.industry || 'supermarket', branches: 'Ikeja Central', warehouses: 'Main Warehouse', staff: '3', plan: 'Growth' };
+    function render() {
+      const pct = Math.round(((step + 1) / STEPS.length) * 100);
+      const bodies = [
+        `<div class="field"><label for="ob-biz">Business name</label><input class="input" id="ob-biz" value="${U.escapeHtml(data.business)}" required></div><div class="field"><label for="ob-reg">Registration / CAC number (optional)</label><input class="input" id="ob-reg" placeholder="RC 1234567"></div>`,
+        `<div class="field"><label for="ob-ind">What kind of business do you run?</label><select class="select" id="ob-ind">${indOptions}</select><p class="hint">This adapts terminology and workflows across the platform.</p></div>`,
+        `<div class="field"><label for="ob-br">Branches</label><input class="input" id="ob-br" value="${U.escapeHtml(data.branches)}"><p class="hint">Comma-separated branch names, e.g. Ikeja Central, Lekki Phase 1</p></div>`,
+        `<div class="field"><label for="ob-wh">Warehouses</label><input class="input" id="ob-wh" value="${U.escapeHtml(data.warehouses)}"><p class="hint">Where stock is received and stored.</p></div>`,
+        `<div class="field"><label for="ob-staff">Team size</label><select class="select" id="ob-staff"><option>1–5</option><option>6–20</option><option>21–50</option><option>50+</option></select></div>`,
+        `<div class="field"><label for="ob-plan">Choose your plan</label><select class="select" id="ob-plan"><option>Starter — ₦45,000/month</option><option>Growth — ₦120,000/month</option><option>Enterprise — Custom</option></select><p class="hint">You can change plans anytime in Subscription settings.</p></div>`
+      ];
+      root().innerHTML = `<div class="auth-shell"><aside class="auth-aside"><a class="brand" href="#/" style="color:#fff"><span class="brand-mark"><img src="/icons/icon-192.png" alt="" width="72" height="72"></span><span class="brand-text">MANAB-IBO<small>Intelligent Business Operations</small></span></a>
+        <div><h2 style="color:#fff">Set up your business</h2><p style="color:#B9CADC">Step ${step + 1} of ${STEPS.length} — ${STEPS[step]}</p>
+        <div class="stepper">${STEPS.map((s, i) => `<div class="stepper-item ${i < step ? 'done' : i === step ? 'active' : ''}"><span class="stepper-num">${i < step ? '✓' : i + 1}</span><span>${s}</span></div>`).join('')}</div>
+        <div class="progress" style="margin-top:18px"><div class="progress-bar" style="width:${pct}%"></div></div></div>
+        <p style="font-size:.75rem;color:#728CA6">${MIBOS_CONFIG.liveMode ? 'Your setup is saved to your workspace on the server when you finish.' : 'Demo onboarding — saved locally until the backend is connected.'}</p></aside>
+        <main class="auth-panel" id="main-root"><div class="auth-card"><h1>${STEPS[step]}</h1><p class="auth-sub">${['Tell us about your business.','Pick the industry that fits best.','Add your branches.','Add your warehouses.','Tell us about your team.','Choose a plan to continue.'][step]}</p>
+        <form id="ob-form">${bodies[step]}<div class="form-actions">${step > 0 ? '<button type="button" class="btn btn-outline" id="ob-back">Back</button>' : '<span></span>'}<button type="submit" class="btn btn-primary">${step === STEPS.length - 1 ? 'Finish setup' : 'Continue'}</button></div></form>
+        </div></main></div>`;
+      const indSel = document.getElementById('ob-ind'); if (indSel) indSel.value = data.industry;
+      const back = document.getElementById('ob-back'); if (back) back.addEventListener('click', () => { step--; render(); });
+      document.getElementById('ob-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (step === 0) data.business = document.getElementById('ob-biz').value.trim();
+        if (step === 1) data.industry = document.getElementById('ob-ind').value;
+        if (step === 2) data.branches = document.getElementById('ob-br').value;
+        if (step === 3) data.warehouses = document.getElementById('ob-wh').value;
+        if (step === 4) data.staff = document.getElementById('ob-staff').value;
+        if (step === 5) data.plan = document.getElementById('ob-plan').value;
+        if (step < STEPS.length - 1) { step++; render(); }
+        else {
+          const s = Store.state.session; s.business = data.business; s.industry = data.industry; Store.setSession(s); Store.setPref('industry', data.industry);
+          if (MIBOS_CONFIG.liveMode) {
+            try {
+              const named = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean).map(name => ({ name }));
+              const payload = Object.assign({}, data, {
+                branches: named(data.branches),
+                warehouses: named(data.warehouses),
+                teamSize: data.staff
+              });
+              const res = await API.completeOnboarding(payload);
+              if (res && res.data) Store.setSession(Object.assign({}, Store.state.session, res.data));
+              if (res && res.workspace) Store.setPref('workspace', res.workspace);
+            } catch (err) { U.toast('Setup saved locally — server update failed: ' + err.message, 'warning'); }
+          }
+          U.toast('Setup complete. Welcome to MANAB-IBO.', 'success');
+          Router.go('/app/dashboard');
+        }
+      });
+    }
+    render();
+  }
+
+  global.AuthPages = { loginPage, registerPage, forgotPage, resetPage, onboardingPage };
+})(window);
