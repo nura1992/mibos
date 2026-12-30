@@ -1,0 +1,26 @@
+# Dependencies & build output
+node_modules/
+vendor/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Reference-backend mail outbox (contains reset tokens!)
+server/outbox.jsonl
+
+# Reference-backend data file (contains password hashes!)
+*store.json
+*store.json.tmp
+*store.json.corrupt-*
+
+# Logs & runtime state
+*.log
+*.sqlite
+.phpunit.result.cache
+
+# OS / editor noise
+.DS_Store
+.vscode/
+.idea/

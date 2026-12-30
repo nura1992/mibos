@@ -1,0 +1,13 @@
+{
+  "name": "mibos",
+  "version": "2.0.0-phase2",
+  "private": true,
+  "description": "MANAB-IBO (Intelligent Business Operations) — multi-branch ERP/CRM for Nigerian businesses",
+  "scripts": {
+    "start": "node server/server.js",
+    "start:static": "python3 -m http.server 8000 --bind 0.0.0.0 --directory public"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
