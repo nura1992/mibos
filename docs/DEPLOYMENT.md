@@ -86,6 +86,8 @@ server {
 
 **Reset to seeds:** `php artisan migrate:fresh --seed`.
 
+**Phase 13 sandbox verification:** the Laravel mirror was executed with `@php-wasm/node` (PHP 8.4, file-backed SQLite) using a vendor tree assembled outside the repository. The HTTP-kernel smoke suite passed **23/23** checks: boot, fresh migrations + `DemoSeeder`, cookie/CSRF auth and RBAC, products, inventory/movements, POS server totals, staff, webhook 503, dashboard, guest 401, and model-not-found 404 shapes. The duplicate Phase 12 `…_000008_add_user_id_to_warehouses_table.php` migration was removed because migration `…_000006_…` already adds `warehouses.user_id`. This sandbox smoke test does not replace host `php artisan test` or real-browser QA.
+
 ## Payment webhooks (only when enabling a provider)
 
 Providers remain disabled in the UI until their secret env var is set — enablement is server-side only (Phase 5). For each provider you enable:
@@ -114,4 +116,4 @@ Unconfigured providers return `503 Payment provider not configured.`; bad signat
 
 - Reference backend state is one JSON file (Option A) — single-process only; Laravel + MySQL is the multi-instance path.
 - No real-device/browser QA pass yet (jsdom-based suites are desktop-DOM only); do a quick pass on the pilot device, especially POS offline queueing and print/receipt flows.
-- Laravel has been syntax- and contract-verified but not executed (Phase 11) — `php artisan test` is step one on the host.
+- Laravel has passed PHP syntax checks and the Phase 13 WASM HTTP smoke suite; run `php artisan test` on the production host and complete real-browser QA before a pilot.

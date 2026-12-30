@@ -27,6 +27,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\EnsureRole::class,
         ]);
 
+        // This is an API-only SPA mirror: there is no Blade `login` route to
+        // redirect guests to. Let the exception handler return the API's JSON
+        // 401 response (including when the client did not send Accept: JSON).
+        $middleware->redirectGuestsTo(fn () => null);
+
         $middleware->api(prepend: [
             \Illuminate\Session\Middleware\StartSession::class,
             \Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class,
@@ -40,11 +45,19 @@ return Application::configure(basePath: dirname(__DIR__))
         // Parity with the reference backend (Phase 11): model-binding misses
         // on API routes answer "<Model> not found." (e.g. "Product not
         // found.") instead of Laravel's default "No query results..." text.
-        $exceptions->render(function (\Illuminate\Database\Eloquent\ModelNotFoundException $e, Request $request) {
+        // Laravel 13 prepares exceptions before render callbacks run, turning
+        // ModelNotFoundException into NotFoundHttpException with the original
+        // as previous — so match on that wrapper and unwrap it (verified by
+        // execution in Phase 13; a ModelNotFoundException typehint never fires).
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, Request $request) {
+            $prev = $e->getPrevious();
+            if (! $prev instanceof \Illuminate\Database\Eloquent\ModelNotFoundException) {
+                return null;
+            }
             if (! $request->is('api/*') && ! $request->expectsJson()) {
                 return null;
             }
-            $model = class_basename($e->getModel() ?: 'Record');
+            $model = class_basename($prev->getModel() ?: 'Record');
 
             return response()->json(['message' => $model . ' not found.'], 404);
         });
