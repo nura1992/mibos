@@ -84,11 +84,12 @@ recommended before pilot; this audit covers structural semantics.)
 ## 4. Static caching (performance)
 
 Node reference server now serves `Last-Modified` and honours
-`If-Modified-Since` with `304`s; HTML shell stays `no-store` (deploys take
-effect immediately), static assets get `Cache-Control: public,
-max-age=3600` + revalidation. (Laravel/php-fpm gets equivalent behaviour
-from the web server; the SPA service worker already caches the shell and
-never caches `/api/`.)
+`If-Modified-Since` with `304`s; the HTML shell and service worker stay
+`no-store`, while JS/CSS/manifest use `no-cache` so deploys revalidate on
+reload. Images retain `Cache-Control: public, max-age=3600`. The SPA service
+worker primes a new shell version with HTTP-cache bypass and uses network-first
+requests with cached responses only as an offline fallback; it never caches
+`/api/`. (Laravel/php-fpm gets equivalent behaviour from the web server.)
 
 ## 5. Verification evidence (all suites green)
 

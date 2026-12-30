@@ -95,7 +95,14 @@
       global.addEventListener('online', () => { this.online = true; this.emit(); global.UI.toast('Connection restored.', 'success'); this.autoSync(); });
       global.addEventListener('offline', () => { this.online = false; this.emit(); global.UI.toast('You are offline. Approved offline POS is available.', 'warning'); });
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        // Check for a new worker on every load. The worker itself and the
+        // shell are network-first, so stale retail/dashboard JS is not kept
+        // alive by an old cache after a deployment.
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+          .then(registration => {
+            if (registration.update) registration.update().catch(() => {});
+          })
+          .catch(() => {});
       }
     },
 

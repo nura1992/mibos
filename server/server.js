@@ -18,6 +18,7 @@
 'use strict';
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -27,6 +28,12 @@ const { sendResetEmail } = require('./mailer');
 const PORT = process.env.PORT || 8000;
 const HOST = '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const LARAVEL_API_URL = process.env.LARAVEL_API_URL || '';
+const LIVE_PREVIEW = process.env.MIBOS_LIVE_PREVIEW === '1';
+const laravelApiTarget = LARAVEL_API_URL ? new URL(LARAVEL_API_URL) : null;
+if (laravelApiTarget && !['http:', 'https:'].includes(laravelApiTarget.protocol)) {
+  throw new Error('LARAVEL_API_URL must use http or https.');
+}
 const VAT_RATE = 0.075; // illustrative 7.5%, must match POS screen
 
 /* Optional file-backed persistence (Phase 10). When MIBOS_DATA_FILE is set,
@@ -983,14 +990,18 @@ function serveStatic(req, res, url) {
       : (!err || !spaFallback ? filePath : path.join(PUBLIC_DIR, 'index.html'));
     fs.stat(target, (err2, tst) => {
       if (err2) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+      const extension = path.extname(target);
+      const isShell = target.endsWith('.html') || path.basename(target) === 'sw.js';
+      const mustRevalidate = isShell || ['.js', '.css', '.webmanifest'].includes(extension);
       const headers = {
-        'Content-Type': MIME[path.extname(target)] || 'application/octet-stream',
+        'Content-Type': MIME[extension] || 'application/octet-stream',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'Last-Modified': tst.mtime.toUTCString(),
-        // HTML shell is never cached (deploys must take effect); static
-        // assets revalidate cheaply via Last-Modified/304 after 1h.
-        'Cache-Control': target.endsWith('.html') ? 'no-store' : 'public, max-age=3600'
+        // Deploys must reach an open dashboard on the next reload. HTML and
+        // the worker are never cached; JS/CSS/manifest revalidate via
+        // Last-Modified/304. Long-lived caching remains for immutable images.
+        'Cache-Control': isShell ? 'no-store' : mustRevalidate ? 'no-cache' : 'public, max-age=3600'
       };
       const ims = req.headers['if-modified-since'];
       if (ims && !Number.isNaN(Date.parse(ims)) && Math.floor(Date.parse(ims) / 1000) >= Math.floor(tst.mtime.getTime() / 1000)) {
@@ -1006,10 +1017,49 @@ function serveStatic(req, res, url) {
   });
 }
 
+/* Optional same-origin Laravel upstream. The browser continues to use
+ * relative /api URLs and receives Laravel's session/CSRF cookies unchanged.
+ * With no LARAVEL_API_URL, the reference Node API remains the default. */
+function proxyLaravelRequest(req, res, url) {
+  if (!laravelApiTarget) return false;
+  const target = new URL(laravelApiTarget);
+  const basePath = target.pathname.endsWith('/') ? target.pathname.slice(0, -1) : target.pathname;
+  target.pathname = basePath + url.pathname;
+  target.search = url.search;
+  const transport = target.protocol === 'https:' ? https : http;
+  const headers = { ...req.headers };
+  for (const name of ['connection', 'keep-alive', 'proxy-connection', 'upgrade', 'content-length', 'transfer-encoding']) {
+    delete headers[name];
+  }
+  headers['x-forwarded-for'] = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
+  headers['x-forwarded-proto'] = req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http');
+  headers['x-forwarded-host'] = req.headers.host || target.host;
+  const upstream = transport.request(target, { method: req.method, headers }, upstreamRes => {
+    const responseHeaders = { ...upstreamRes.headers };
+    for (const name of ['connection', 'keep-alive', 'transfer-encoding', 'upgrade']) delete responseHeaders[name];
+    res.writeHead(upstreamRes.statusCode || 502, responseHeaders);
+    upstreamRes.pipe(res);
+  });
+  upstream.on('error', error => {
+    console.error('[laravel proxy]', error.message);
+    if (!res.headersSent) sendJson(res, 502, { message: 'Laravel API is unavailable. Check LARAVEL_API_URL and the local Laravel server.' });
+    else res.end();
+  });
+  req.pipe(upstream);
+  return true;
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    // Opt-in app-preview entry point. Normal deployments keep the public
+    // homepage at /; this preview opens the live dashboard/login flow.
+    if (LIVE_PREVIEW && url.pathname === '/' && !url.searchParams.has('live') && ['GET', 'HEAD'].includes(req.method)) {
+      res.writeHead(302, { Location: '/?live=1#/app/dashboard', 'Cache-Control': 'no-store' });
+      return res.end();
+    }
     if (url.pathname.startsWith('/api/')) {
+      if (proxyLaravelRequest(req, res, url)) return;
       await handleApi(req, res, url);
       if (STORE_FILE && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
         try { persistStore(); } catch (e) { console.error('[store] persist failed:', e.message); }
