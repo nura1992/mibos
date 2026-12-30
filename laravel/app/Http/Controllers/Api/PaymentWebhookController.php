@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
  */
 class PaymentWebhookController extends Controller
 {
-    private const SPEC_PROVIDERS = ['paystack', 'flutterwave', 'moniepoint'];
+    public const SPEC_PROVIDERS = ['paystack', 'flutterwave', 'moniepoint'];
 
     public function __invoke(Request $request, string $provider): JsonResponse
     {

@@ -207,11 +207,15 @@ const PROVIDER_SECRETS = {
   erranpay: process.env.ERRANPAY_SECRET_KEY || ''
 };
 function providersWithStatus() {
-  return PROVIDERS.map(p => ({
-    ...p,
-    enabled: !!PROVIDER_SECRETS[p.id],
-    note: PROVIDER_SECRETS[p.id] ? 'Webhook verification active' : p.note
-  }));
+  return PROVIDERS.map(p => {
+    const hasVerification = Object.prototype.hasOwnProperty.call(WEBHOOK_PROVIDERS, p.id);
+    const enabled = hasVerification && !!PROVIDER_SECRETS[p.id];
+    return {
+      ...p,
+      enabled,
+      note: enabled ? 'Webhook verification active' : p.note
+    };
+  });
 }
 
 /* Webhook signature verification per provider (raw-body HMAC).

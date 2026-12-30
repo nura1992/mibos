@@ -19,8 +19,8 @@ class PaymentController extends Controller
     public function providers(): JsonResponse
     {
         // Providers flip to enabled server-side only when a webhook secret
-        // is configured (env) — verification lives in PaymentWebhookController.
-        // The UI must never claim otherwise.
+        // is configured (env) AND a verification spec exists in
+        // PaymentWebhookController. The UI must never claim otherwise.
         return response()->json(['data' => $this->providersWithStatus()]);
     }
 
@@ -29,7 +29,8 @@ class PaymentController extends Controller
         $secrets = config('manab.providerSecrets', []);
 
         return collect(config('manab.providers', []))->map(function ($provider) use ($secrets) {
-            $enabled = ! empty($secrets[$provider['id']] ?? null);
+            $enabled = in_array($provider['id'], PaymentWebhookController::SPEC_PROVIDERS, true)
+                && ! empty($secrets[$provider['id']] ?? null);
 
             return array_merge($provider, [
                 'enabled' => $enabled,
