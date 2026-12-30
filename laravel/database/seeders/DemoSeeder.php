@@ -1,0 +1,135 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Customer;
+use App\Models\Delivery;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\ProductionBatch;
+use App\Models\Sale;
+use App\Models\Supplier;
+use App\Models\StockMovement;
+use App\Models\Branch;
+use App\Models\User;
+use App\Models\Warehouse;
+use Carbon\Carbon;
+use Illuminate\Database\Seeder;
+
+class DemoSeeder extends Seeder
+{
+    /**
+     * The 13 Phase 1 demo accounts (docs/DEMO_ACCOUNTS.md).
+     * All use the public demo password Demo@123 — development only.
+     */
+    private const ACCOUNTS = [
+        ['owner', 'Chinedu Eze', 'owner@demo.manabibo.com', 'Ikeja Central', 'supermarket', 'Demo Enterprise Ltd'],
+        ['director', 'Fatima Bello', 'director@demo.manabibo.com', 'Head Office', 'supermarket', 'Demo Enterprise Ltd'],
+        ['branch_manager', 'Tunde Balogun', 'branch.manager@demo.manabibo.com', 'Ikeja Central', 'supermarket', 'Demo Enterprise Ltd'],
+        ['cashier', 'Funke Ade', 'cashier@demo.manabibo.com', 'Ikeja Central', 'supermarket', 'Demo Enterprise Ltd'],
+        ['accountant', 'Ngozi Eze', 'accountant@demo.manabibo.com', 'Head Office', 'supermarket', 'Demo Enterprise Ltd'],
+        ['inventory_controller', 'Halima Sule', 'inventory@demo.manabibo.com', 'Main Warehouse', 'supermarket', 'Demo Enterprise Ltd'],
+        ['warehouse_manager', 'Emeka Obi', 'warehouse@demo.manabibo.com', 'Main Warehouse', 'supermarket', 'Demo Enterprise Ltd'],
+        ['procurement_officer', 'Ibrahim Musa', 'procurement@demo.manabibo.com', 'Head Office', 'supermarket', 'Demo Enterprise Ltd'],
+        ['marketer', 'Bisi Adeyemi', 'marketer@demo.manabibo.com', 'Ikeja Central', 'supermarket', 'Demo Enterprise Ltd'],
+        ['production_manager', 'Segun Adebayo', 'production@demo.manabibo.com', 'Central Production Unit', 'bakery', 'Demo Enterprise Ltd'],
+        ['delivery_operator', 'Maryam Yusuf', 'delivery@demo.manabibo.com', 'Logistics Hub', 'supermarket', 'Demo Enterprise Ltd'],
+        ['auditor', 'Folake Bankole', 'auditor@demo.manabibo.com', 'Head Office', 'supermarket', 'Demo Enterprise Ltd'],
+        ['super_admin', 'Manab Platform Admin', 'superadmin@demo.manabibo.com', 'Manab Technologies (Platform)', 'supermarket', 'Manab Technologies'],
+    ];
+
+    public function run(): void
+    {
+        foreach (self::ACCOUNTS as [$role, $name, $email, $branch, $industry, $business]) {
+            $user = User::updateOrCreate(
+                ['email' => $email],
+                [
+                    'name' => $name,
+                    'password' => 'Demo@123',
+                    'role' => $role,
+                    'branch' => $branch,
+                    'industry' => $industry,
+                    'business' => $business,
+                ]
+            );
+            Branch::updateOrCreate(
+                ['user_id' => $user->id, 'name' => $branch],
+                ['status' => 'active']
+            );
+        }
+
+        $demo = json_decode(file_get_contents(database_path('seeders/data/demo.json')), true);
+
+        foreach ($demo['products'] as $p) {
+            Product::updateOrCreate(['id' => $p['id']], $p);
+        }
+
+        foreach ($demo['warehouses'] as $w) {
+            Warehouse::firstOrCreate(['name' => $w['name']], [
+                'branch' => $w['branch'],
+                'type' => $w['type'],
+                'bins' => $w['bins'],
+                'status' => $w['status'],
+            ]);
+        }
+
+        foreach ($demo['customers'] as $c) {
+            Customer::updateOrCreate(['id' => $c['id']], $c);
+        }
+
+        foreach ($demo['suppliers'] as $s) {
+            Supplier::updateOrCreate(['id' => $s['id']], $s);
+        }
+
+        foreach ($demo['payments'] as $pay) {
+            Payment::updateOrCreate(['id' => $pay['id']], [
+                'date' => substr((string) $pay['date'], 0, 10),
+                'provider' => $pay['provider'],
+                'method' => $pay['method'],
+                'ref' => $pay['ref'],
+                'amount' => $pay['amount'],
+                'status' => $pay['status'],
+            ]);
+        }
+
+        foreach (config('manab.batches', []) as $batch) {
+            ProductionBatch::updateOrCreate(['id' => $batch['id']], $batch);
+        }
+
+        foreach (config('manab.deliveries', []) as $delivery) {
+            Delivery::updateOrCreate(['id' => $delivery['id']], $delivery);
+        }
+
+        $seedMovements = [
+            ['PRD-1003', -12, 'POS sale TXN-8839'],
+            ['PRD-1001', 48, 'Supplier delivery - Delta Foods Ltd'],
+            ['PRD-1005', -5, 'POS sale TXN-8837'],
+            ['PRD-1002', 20, 'Stock count correction'],
+        ];
+        foreach ($seedMovements as [$productId, $delta, $reason]) {
+            $product = Product::whereKey($productId)->first();
+            if ($product) {
+                StockMovement::firstOrCreate(
+                    ['product_id' => $productId, 'reason' => $reason, 'delta' => $delta],
+                    ['balance_after' => (int) $product->stock]
+                );
+            }
+        }
+
+        foreach ($demo['transactions'] as $t) {
+            $amount = (float) $t['amount'];
+            $subtotal = round($amount / 1.075, 2);
+            $sale = Sale::updateOrCreate(['id' => $t['id']], [
+                'local_id' => null,
+                'customer' => $t['customer'],
+                'branch' => $t['branch'],
+                'payment_method' => $t['payment'] ?? 'Cash',
+                'subtotal' => $subtotal,
+                'tax' => round($amount - $subtotal, 2),
+                'total' => $amount,
+                'status' => ($t['status'] ?? 'confirmed') === 'paid' ? 'confirmed' : $t['status'],
+            ]);
+            $sale->forceFill(['created_at' => Carbon::parse($t['date'])])->save();
+        }
+    }
+}
