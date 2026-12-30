@@ -100,10 +100,11 @@
   };
 
 
-  /* Demo accounts — one per role for frontend exploration (Phase 1 only).
-     In production these are replaced by real Laravel users with server-assigned
-     roles; passwords here are public demo credentials, never real secrets. */
-  const DEMO_PASSWORD = 'Demo@123';
+  /* Demo accounts — original role accounts plus a Branch Manager for every
+     industry. In production these are replaced by real Laravel users with
+     server-assigned roles; passwords here are public demo credentials, never
+     real secrets. */
+  const DEMO_PASSWORD = '123456';
   const DEMO_ACCOUNTS = [
     { role: 'owner', name: 'Chinedu Eze', email: 'owner@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Ikeja Central', industry: 'supermarket', business: 'Demo Enterprise Ltd' },
     { role: 'director', name: 'Fatima Bello', email: 'director@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Head Office', industry: 'supermarket', business: 'Demo Enterprise Ltd' },
@@ -117,7 +118,12 @@
     { role: 'production_manager', name: 'Segun Adebayo', email: 'production@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Central Production Unit', industry: 'bakery', business: 'Demo Enterprise Ltd' },
     { role: 'delivery_operator', name: 'Maryam Yusuf', email: 'delivery@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Logistics Hub', industry: 'supermarket', business: 'Demo Enterprise Ltd' },
     { role: 'auditor', name: 'Folake Bankole', email: 'auditor@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Head Office', industry: 'supermarket', business: 'Demo Enterprise Ltd' },
-    { role: 'super_admin', name: 'Manab Platform Admin', email: 'superadmin@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Manab Technologies (Platform)', industry: 'supermarket', business: 'Manab Technologies' }
+    { role: 'super_admin', name: 'Manab Platform Admin', email: 'superadmin@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Manab Technologies (Platform)', industry: 'supermarket', business: 'Manab Technologies' },
+    { role: 'branch_manager', name: 'Amina Bakare', email: 'bakery.manager@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Bakery Central', industry: 'bakery', business: 'Golden Crust Bakery Ltd' },
+    { role: 'branch_manager', name: 'Chidi Okafor', email: 'wholesale.manager@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Distribution Hub', industry: 'wholesale', business: 'Wholesale & Distribution Ltd' },
+    { role: 'branch_manager', name: 'Zainab Bello', email: 'boutique.manager@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Boutique Flagship', industry: 'boutique', business: 'Boutique & Fashion Ltd' },
+    { role: 'branch_manager', name: 'Femi Adeyemi', email: 'factory.manager@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Factory Floor', industry: 'factory', business: 'Factory & Manufacturing Ltd' },
+    { role: 'branch_manager', name: 'Aisha Musa', email: 'pharmacy.manager@demo.manabibo.com', password: DEMO_PASSWORD, branch: 'Pharmacy Central', industry: 'pharmacy', business: 'Pharmacy & Chemist Ltd' }
   ];
 
   /* Navigation manifest. `key` maps to a page route under #/app/<key>.
@@ -142,7 +148,7 @@
       { key: 'marketing', label: 'Marketing & Commission', icon: 'megaphone', roles: ['owner','director','branch_manager','marketer','accountant','super_admin'] }
     ]},
     { section: 'Production & Delivery', items: [
-      { key: 'manufacturing', label: 'Manufacturing', icon: 'factory', roles: ['owner','director','production_manager','inventory_controller','warehouse_manager','super_admin'] },
+      { key: 'manufacturing', label: 'Manufacturing', icon: 'factory', roles: ['owner','director','branch_manager','production_manager','inventory_controller','warehouse_manager','super_admin'] },
       { key: 'logistics', label: 'Logistics', icon: 'route', roles: ['owner','director','branch_manager','warehouse_manager','delivery_operator','super_admin'] }
     ]},
     { section: 'Insights & Account', items: [

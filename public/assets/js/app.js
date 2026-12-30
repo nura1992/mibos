@@ -148,12 +148,16 @@
   appRoute('subscription', () => ModulePages.subscriptionPage());
   appRoute('settings', () => ModulePages.settingsPage());
 
-  /* Boot — wait for deferred CDN scripts (Chart.js) when still parsing */
-  Offline.init();
-  if (MIBOS_CONFIG.liveMode) { API.initCsrf(); if (Store.state.session) API.me(); }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => Router.resolve(), { once: true });
-  } else {
+  /* Boot immediately when the shell root exists. Optional third-party assets
+     must never prevent the login cards from rendering offline. */
+  function boot() {
+    Offline.init();
+    if (MIBOS_CONFIG.liveMode) { API.initCsrf(); if (Store.state.session) API.me(); }
     Router.resolve();
+  }
+  if (document.readyState === 'loading' && !document.getElementById('app-root')) {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
   }
 })(window);

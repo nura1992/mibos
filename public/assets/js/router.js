@@ -12,11 +12,14 @@
   const Router = {
     register(pattern, handler, guard) { routes.push({ pattern, handler, guard }); },
     parse() {
-      const raw = (location.hash || '#/').replace(/^#/, '');
+      const hasHash = !!location.hash;
+      const raw = hasHash ? location.hash.replace(/^#/, '') : location.pathname;
       const [path, queryString] = raw.split('?');
       const query = {};
-      if (queryString) new URLSearchParams(queryString).forEach((v, k) => { query[k] = v; });
-      return { path: path || '/', query };
+      const params = new URLSearchParams(hasHash ? (queryString || '') : location.search);
+      params.forEach((v, k) => { query[k] = v; });
+      const normalizedPath = path.length > 1 ? path.replace(/\/+$/, '') : path;
+      return { path: normalizedPath || '/', query };
     },
     go(path) {
       if (location.hash === '#' + path) this.resolve();

@@ -12,7 +12,7 @@ Phase 1 delivers a complete, runnable frontend for MANAB-IBO (Intelligent Busine
 
 - **21 files**, ~2,450 lines (HTML/CSS/JS), no build step required.
 - A static-first **Vanilla ES6 single-page application** with hash routing (`#/...`), designed to run standalone today and embed into Laravel Blade in Phase 2 without rewrites.
-- **17 public website page templates**, authentication + 6-step onboarding, **15 application routes**, **5 role-specific dashboard variants**, **13 roles**, and **6 industry profiles** (supermarket, pharmacy, bakery, wholesale, boutique, factory) with industry-aware terminology.
+- **17 public website page templates**, authentication + 6-step onboarding, **15 application routes**, **13 role dashboards** (later extended with six industry-specific Branch Manager layouts), **13 roles**, and **6 industry profiles** (supermarket, pharmacy, bakery, wholesale, boutique, factory) with industry-aware terminology.
 - All sample figures are explicitly labelled **demo data**. Payment providers are shown as *not configured* until the backend verifies them, and offline POS sales remain **pending** until the server confirms them.
 
 ## 2. Frontend architecture
@@ -27,7 +27,7 @@ index.html (SPA shell)
   ├─ router.js ........ hash router with guards, params and query parsing
   ├─ pages/public.js .. public website (17 templates)
   ├─ pages/auth.js .... login / register / password flows / onboarding
-  ├─ pages/dashboard.js  5 dashboard variants
+  ├─ pages/dashboard.js  role + industry dashboards
   ├─ pages/inventory.js products + inventory
   ├─ pages/pos.js ..... point of sale with offline queue
   ├─ pages/modules.js . payments, CRM, procurement, finance, HR, marketing,

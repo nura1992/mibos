@@ -58,3 +58,11 @@ No backend contract changes: both backends already serve `GET /api/dashboard/{ro
 - Auto-sync flushes queued sales with their original payloads; stock levels are re-validated server-side at confirmation time (a sale that can no longer be fulfilled stays queued with `syncError` for manual review — same as the manual Sync button).
 - Service-worker background sync (`registration.sync`) is not registered; flush happens while the app is open (reconnect, hydration) which covers the supported offline-POS flow.
 - Data still resets on reference-backend restart (persistence remains a candidate follow-up). *(Delivered in Phase 10 via `MIBOS_DATA_FILE`.)*
+
+## Current Branch Manager extension
+
+The later Branch Manager update supersedes the single shared demo body described above:
+
+- Each industry now has its own operation KPIs and operational panel: Retail & Supermarket, Bakery, Wholesale & Distribution, Boutique & Fashion, Factory & Manufacturing, and Pharmacy & Chemist. Live panels use hydrated records rather than inventing industry figures.
+- **Cash Collection** and **POS Collection** cards summarize the manager's branch. The POS card is a **company/gateway collection** view: Moniepoint, Paystack, Flutterwave, and other named providers are grouped by their payment `provider`, rather than by terminal. Demo mode uses clearly labelled gateway and cash payment fixtures; live mode combines recorded transactions and payments with one-to-one matching, keeps pending amounts separate from confirmed collections, and does not assign provider-less transactions to a gateway. Laravel dashboard transactions include payment methods, and payment responses include the matching sale's branch when it can be identified unambiguously.
+- **View gateways** expands/collapses the provider list, and each gateway row expands/collapses its pending-gateway and transaction breakdown. The existing six-digit demo credential rules and server-confirmed POS semantics are unchanged.

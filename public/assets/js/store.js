@@ -89,6 +89,45 @@
     ]
   };
 
+  /* Demo-only payment records for the Branch Manager collection cards.
+     Gateway rows represent money collected through a company payment gateway;
+     cash rows remain cash collections. Live mode never uses these fixtures. */
+  const demoCollectionPaymentRows = [
+    ['Ikeja Central', 'Paystack', 'Card', 12500, 'confirmed'],
+    ['Ikeja Central', 'Flutterwave', 'Card', 7600, 'pending'],
+    ['Bakery Central', 'Moniepoint', 'Card', 14200, 'confirmed'],
+    ['Bakery Central', 'Paystack', 'Bank Transfer', 9600, 'confirmed'],
+    ['Bakery Central', 'Flutterwave', 'Card', 1200, 'pending'],
+    ['Bakery Central', 'Cash', 'Cash', 8200, 'confirmed'],
+    ['Bakery Central', 'Cash', 'Cash', 1200, 'pending'],
+    ['Distribution Hub', 'Moniepoint', 'Card', 42000, 'confirmed'],
+    ['Distribution Hub', 'Paystack', 'Bank Transfer', 31500, 'confirmed'],
+    ['Distribution Hub', 'Flutterwave', 'Card', 5000, 'pending'],
+    ['Distribution Hub', 'Cash', 'Cash', 12500, 'confirmed'],
+    ['Distribution Hub', 'Cash', 'Cash', 5000, 'pending'],
+    ['Boutique Flagship', 'Moniepoint', 'Card', 22800, 'confirmed'],
+    ['Boutique Flagship', 'Paystack', 'Card', 15600, 'confirmed'],
+    ['Boutique Flagship', 'Flutterwave', 'Bank Transfer', 1800, 'pending'],
+    ['Boutique Flagship', 'Cash', 'Cash', 5400, 'confirmed'],
+    ['Boutique Flagship', 'Cash', 'Cash', 1800, 'pending'],
+    ['Factory Floor', 'Moniepoint', 'Card', 36800, 'confirmed'],
+    ['Factory Floor', 'Paystack', 'Card', 18900, 'confirmed'],
+    ['Factory Floor', 'Flutterwave', 'Card', 2400, 'pending'],
+    ['Factory Floor', 'Cash', 'Cash', 9600, 'confirmed'],
+    ['Factory Floor', 'Cash', 'Cash', 2400, 'pending'],
+    ['Pharmacy Central', 'Moniepoint', 'Card', 19700, 'confirmed'],
+    ['Pharmacy Central', 'Paystack', 'Card', 11400, 'confirmed'],
+    ['Pharmacy Central', 'Flutterwave', 'Card', 1500, 'pending'],
+    ['Pharmacy Central', 'Cash', 'Cash', 7300, 'confirmed'],
+    ['Pharmacy Central', 'Cash', 'Cash', 1500, 'pending']
+  ];
+  DEMO.demoCollectionPayments = demoCollectionPaymentRows.map((row, index) => ({
+    id: 'DEMO-PAY-' + ('00' + (index + 1)).slice(-3),
+    ref: 'DEMO-REF-' + ('00' + (index + 1)).slice(-3),
+    date: '2026-12-30 12:00',
+    branch: row[0], provider: row[1], method: row[2], amount: row[3], status: row[4]
+  }));
+
   function setSession(session) {
     state.session = session;
     save(KEY, session);

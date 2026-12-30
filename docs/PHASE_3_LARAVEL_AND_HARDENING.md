@@ -35,7 +35,7 @@ was verified end-to-end in live mode.
   download for all 11 report types.
 - **Schema** — migrations for `users` (+role/branch/industry/business),
   `products`, `warehouses`, `customers`, `suppliers`, `sales`, `sale_items`,
-  `payments`, `stock_movements`, `reports`. `DemoSeeder` loads the same 13
+  `payments`, `stock_movements`, `reports`. `DemoSeeder` loads the same 18,
   demo accounts and the Phase 2 seed dataset (`database/seeders/data/demo.json`).
 - **Session/CSRF without Sanctum** — `bootstrap/app.php` prepends
   `StartSession` + `VerifyCsrfToken` to the API middleware group. This is the

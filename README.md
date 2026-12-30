@@ -4,7 +4,7 @@
 
 ## Phase 1 frontend (current)
 
-A complete static-first frontend lives in [`public/`](public/): public website, authentication + onboarding, role-based app shell with 5 dashboard variants, inventory, offline-capable POS, business modules and reports. It runs in a clearly labelled **demo mode** until the Laravel backend endpoints are confirmed (see `public/assets/js/config.js` — all endpoint slots are intentionally `null`, and payment providers stay disabled until server-side verification).
+A complete static-first frontend lives in [`public/`](public/): public website, authentication + onboarding, role-based app shell with 13 role dashboards and six industry-specific Branch Manager layouts, inventory, offline-capable POS, business modules and reports. It runs in a clearly labelled **demo mode** until the Laravel backend endpoints are confirmed (see `public/assets/js/config.js` — all endpoint slots are intentionally `null`, and payment providers stay disabled until server-side verification).
 
 Full architecture, route map, component library, implementation plan and test results: **[docs/PHASE_1_FRONTEND_REPORT.md](docs/PHASE_1_FRONTEND_REPORT.md)**.
 
@@ -19,7 +19,7 @@ python3 -m http.server 8000 --bind 0.0.0.0 --directory public
 
 ```bash
 npm start   # Node reference backend: API + frontend on http://localhost:8000
-# open http://localhost:8000/?live=1#/login   (demo accounts, password Demo@123)
+# open http://localhost:8000/?live=1#/login   (demo accounts, password 123456)
 ```
 
 Live mode uses httpOnly cookie sessions + CSRF against the Phase 2 API contract; POS sales are confirmed by the server and reports download as CSV. The contract is implemented twice with identical routes/shapes: the Node reference backend (`server/server.js`, hardened in Phase 3 with login rate limiting + security headers) and the production **Laravel 13** app in [`laravel/`](laravel/README.md) (`composer install && php artisan migrate --seed && php artisan serve`). See **[docs/PHASE_2_BACKEND_INTEGRATION.md](docs/PHASE_2_BACKEND_INTEGRATION.md)** (contract) and **[docs/PHASE_3_LARAVEL_AND_HARDENING.md](docs/PHASE_3_LARAVEL_AND_HARDENING.md)** (Laravel port, hardening, E2E evidence).
@@ -42,7 +42,7 @@ server/
 laravel/              # Phase 3 production backend (Laravel 13, same API contract)
   app/Http/Controllers/Api/  # auth, products, inventory, POS, payments, dashboards, reports
   database/migrations/  # users+profiles, products, sales, payments, reports, stock movements
-  database/seeders/     # DemoSeeder: 13 demo accounts + catalogue dataset
+  database/seeders/     # DemoSeeder: 18 demo accounts + catalogue dataset
   tests/Feature/Phase2ContractTest.php  # contract suite mirroring the Node tests
 docs/
   PHASE_1_FRONTEND_REPORT.md   # architecture, plan, testing and backend contract
@@ -56,13 +56,13 @@ docs/
   PHASE_9_LIVE_DASHBOARD_SYNC.md  # live dashboards computed from server data, automatic offline sync
   PHASE_10_PERSISTENCE.md  # optional MIBOS_DATA_FILE persistence for the reference backend
   PHASE_11_PARITY_AUDIT.md  # Node/Laravel contract parity audit + full Laravel syntax verification
-  DEMO_ACCOUNTS.md    # all 13 demo login accounts
+  DEMO_ACCOUNTS.md    # all 18 demo login accounts
   DEPLOYMENT.md       # pilot runbook: Node + Laravel setup, env, webhooks, checklist
 ```
 
 ## Status / next steps
 
-- **Phase 1 (frontend): complete** — public site, auth/onboarding, 13 demo accounts/dashboards, inventory, offline POS, modules and reports.
+- **Phase 1 (frontend): complete** — public site, auth/onboarding, 18 demo accounts with six industry-specific Branch Manager dashboards, inventory, offline POS, modules and reports.
 - **Phase 2 (backend integration): complete against the confirmed contract** — `MIBOS_LIVE_ENDPOINTS`, cookie sessions + CSRF, server-confirmed POS sales, product/inventory writes, report CSV downloads; implemented and tested via the zero-dependency reference backend in `server/`. Payment providers remain disabled until server credentials + webhook verification are configured.
 - **Phase 12 (wiring audit + runbook): complete** — static cross-reference audit (routes→controllers/methods, imports, config keys, model↔migration columns, frontend endpoint coverage) caught and fixed a missing `warehouses.user_id` column in Laravel; new [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) pilot runbook (both backends, env tables, webhook registration, checklist).
 - **Phase 11 (parity audit): complete** — route-by-route Node↔Laravel audit (three missing Node endpoints added: GET product by id, DELETE customer/supplier; Laravel model-binding 404s normalized to the Node shape) and AST syntax verification of all 64 Laravel PHP files via php-parser (PHP execution itself remains blocked by sandbox network policy — rationale documented). See **[docs/PHASE_11_PARITY_AUDIT.md](docs/PHASE_11_PARITY_AUDIT.md)**.
