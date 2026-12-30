@@ -114,4 +114,9 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    // Authentication time-box duration in microseconds. PHPUnit disables the
+    // sleep wrapper for PHP-WASM compatibility; production keeps Laravel's
+    // default timing-attack mitigation unless explicitly overridden.
+    'timebox_duration' => (int) env('AUTH_TIMEBOX_DURATION', 200000),
+
 ];
