@@ -84,6 +84,20 @@ server {
 
 (With php-fpm, point `/api/` at Laravel's `public/index.php` instead of the artisan dev server.) Then open `https://<domain>/?live=1#/login`.
 
+### Local Laravel + Node static proxy
+
+The Node reference API does **not** implement the retail `/api/retail/*` routes. For the retail command centre, run the Laravel backend and point the Node static server at it with `LARAVEL_API_URL`:
+
+```bash
+# Terminal 1 — from laravel/ after composer install and migrate --seed
+php artisan serve --host=0.0.0.0 --port=8001
+
+# Terminal 2 — from the repository root
+LARAVEL_API_URL=http://127.0.0.1:8001 PORT=8000 node server/server.js
+```
+
+Open `http://localhost:8000/?live=1#/login`. The browser keeps using relative `/api/*` URLs; the Node server proxies them to Laravel and forwards Laravel's session and CSRF cookies. `LARAVEL_API_URL` is server-side configuration, not a browser endpoint. Omit it to use the original Node reference API. For a remote Laravel host, use its HTTPS base URL instead. Add `MIBOS_LIVE_PREVIEW=1` to the Node command when you want the app-preview root `/` to redirect into this live dashboard flow; ordinary deployments should leave it unset.
+
 **Reset to seeds:** `php artisan migrate:fresh --seed`.
 
 **Phase 13 sandbox verification:** the Laravel mirror was executed with `@php-wasm/node` (PHP 8.4, file-backed SQLite) using a vendor tree assembled outside the repository. The HTTP-kernel smoke suite passed **79/79** checks, including auth/RBAC, CRUD, inventory, POS, modules, reports, password reset, all supported signed webhooks, all dashboard variants, and role-specific write permissions. The complete PHPUnit suite also passed under PHP-WASM with test-only settings: **27 tests, 166 assertions**. The duplicate Phase 12 `…_000008_add_user_id_to_warehouses_table.php` migration was removed because migration `…_000006_…` already adds `warehouses.user_id`; runtime testing also corrected the Laravel 13 password-reset status constant. See [`PHASE_13_LARAVEL_WASM.md`](PHASE_13_LARAVEL_WASM.md) for scope and evidence. These sandbox results do not replace native host `php artisan test` or real-browser QA.
