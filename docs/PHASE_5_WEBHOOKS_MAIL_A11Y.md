@@ -26,7 +26,8 @@ POST /api/payments/webhook/{provider}
 - **Enablement rule:** if the provider's secret env var is unset, or no
   verification spec exists for it → `503 Payment provider not configured.`
   The providers list reflects this honestly: `enabled` flips to `true`
-  only when a secret is configured (UI never claims otherwise).
+  only when a secret is configured **and** a verification spec exists
+  (UI never claims otherwise). Secrets for ERCAS/ErranPay do not enable them.
 - **Specs implemented:**
   - **Paystack** — `x-paystack-signature` = hex HMAC-SHA512(raw body,
     secret); event `charge.success` → `data.reference`, amount in kobo.
@@ -97,11 +98,17 @@ never caches `/api/`.)
 | Accessibility audit (11 views) | ✅ **202 checks, 0 violations** (was 15) |
 | Phase 2 API · Phase 4 API (21) · Phase 3 hardening (13) · Phase 3 E2E (17) · Phase 4 UI reset (9) · Phase 2 live frontend · Phase 1 DOM · demo-account regression | ✅ ALL PASSED |
 
+Follow-up provider-enablement regression: both backends now require the
+same webhook spec as the webhook route before reporting `enabled:true`.
+The focused Node production-mode harness passed **7/7 checks**, and the
+updated Laravel PHPUnit suite passed **26 tests, 156 assertions**.
+
 Laravel receives the mirrored implementation (`PaymentWebhookController`,
 dynamic provider status, CSRF exception, reset notification, config/env,
-two new feature tests: 503-when-unconfigured and Paystack-confirm end-to-end).
-PHP is still unavailable in the sandbox, so Laravel remains
-structurally verified + mirrored from the tested reference implementation.
+and feature tests for unconfigured webhooks, Paystack confirmation, and
+verified-spec provider enablement). Native PHP remains unavailable in the
+sandbox; the complete Laravel suite also passes under PHP-WASM with
+**26 tests, 156 assertions**.
 
 ## 6. To enable a provider in production (checklist)
 

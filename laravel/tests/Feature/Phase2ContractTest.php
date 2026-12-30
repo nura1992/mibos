@@ -153,6 +153,24 @@ class Phase2ContractTest extends TestCase
             ->assertJsonPath('providers.0.enabled', false);
     }
 
+    public function test_payment_providers_require_webhook_verification_spec(): void
+    {
+        $this->loginAs('accountant@demo.manabibo.com');
+        config([
+            'manab.providerSecrets.paystack' => 'pk_test_secret',
+            'manab.providerSecrets.ercaspay' => 'ercas_test_secret',
+            'manab.providerSecrets.erranpay' => 'erran_test_secret',
+        ]);
+
+        $response = $this->getJson('/api/payments/providers')->assertOk();
+        $providers = collect($response->json('data'))->keyBy('id');
+
+        $this->assertTrue($providers->get('paystack')['enabled']);
+        $this->assertFalse($providers->get('ercaspay')['enabled']);
+        $this->assertFalse($providers->get('erranpay')['enabled']);
+        $this->postJson('/api/payments/webhook/erranpay', [])->assertStatus(503);
+    }
+
     public function test_dashboard_variant_for_role(): void
     {
         $this->loginAs('cashier@demo.manabibo.com');

@@ -12,11 +12,12 @@ The dependency tree and generated autoloader are test scaffolding outside the re
 - Configured API guests to receive JSON `401` responses instead of attempting to redirect to a nonexistent Blade `login` route.
 - Updated the model-not-found renderer for Laravel 13's exception preparation order. API misses now return shapes such as `{"message":"Product not found."}` with status 404.
 - Replaced the nonexistent `PasswordBroker::RESET` reference with `Password::PASSWORD_RESET`, restoring broker-issued, single-use password resets.
+- Aligned provider status with webhook verification support in both backends, so secrets for unsupported providers cannot enable them.
 - Added a configurable authentication time-box duration and test-only PHPUnit settings so failed-auth time-box sleeps and deferred console commands work under PHP-WASM. Production retains the 200000-microsecond default.
 
 ## Verification result
 
-The complete PHPUnit suite passed under PHP-WASM: **25 tests, 150 assertions**. The tests use file-backed SQLite and repository-only test configuration (`APP_RUNNING_IN_CONSOLE`, synchronous Artisan commands, and a zero-duration authentication time box in `phpunit.xml`). No framework files were patched for this result.
+The complete PHPUnit suite passed under PHP-WASM: **26 tests, 156 assertions**. The tests use file-backed SQLite and repository-only test configuration (`APP_RUNNING_IN_CONSOLE`, synchronous Artisan commands, and a zero-duration authentication time box in `phpunit.xml`). No framework files were patched for this result.
 
 The HTTP-kernel smoke harness boots the real application, runs fresh migrations and `DemoSeeder`, and drives requests with cookie jars and CSRF tokens. The final run passed **79/79 checks**, covering:
 

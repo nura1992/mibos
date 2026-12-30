@@ -79,11 +79,13 @@ does not change.
   Paystack HMAC-SHA512, Flutterwave `verif-hash`, Moniepoint HMAC-SHA256),
   but every provider stays **disabled** until its secret is set in `.env`
   (`PAYSTACK_SECRET_KEY`, `FLUTTERWAVE_SECRET_HASH`, `MONIEPOINT_SECRET_KEY`,
-  …). Setting a secret flips that provider's status to enabled in the API
-  and activates `/api/payments/webhook/{provider}` (CSRF-exempt,
-  signature-verified, amount-checked; verified events flip the matching
-  payment `pending → confirmed`). ERCAS/ErranPay have no spec yet and
-  answer 503. Until then POS money movements remain `pending`.
+  …). Setting a secret for a provider with a verified spec flips that
+  provider's status to enabled in the API and activates
+  `/api/payments/webhook/{provider}` (CSRF-exempt, signature-verified,
+  amount-checked; verified events flip the matching payment
+  `pending → confirmed`). ERCAS/ErranPay have no spec yet: they stay
+  disabled even when secrets are present and answer 503. Until then POS
+  money movements remain `pending`.
 - **Password-reset emails**: the reset endpoint mirrors the reference
   backend (email + new password). Switch to the password broker token flow
   (`Password::broker()->reset(...)` with the emailed token) before launch.

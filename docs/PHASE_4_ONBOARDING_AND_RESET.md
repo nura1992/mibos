@@ -12,15 +12,17 @@ assets were also regenerated from the freshly uploaded source files.
 
 ## 1. Logo assets refreshed
 
-Regenerated from the re-uploaded `Icon sizes.png` (navy-mask detection of the
-560×560 app icon) and `Primary logo.png`:
+The latest brand upload replaces the earlier generated icon set:
 
-- `public/icons/icon-512.png`, `icon-192.png`, `favicon-64.png`
-- `public/assets/img/logo-primary.png`
-- Service-worker shell cache bumped `v2 → v3`
+- `Favicon.png` → `public/icons/favicon-64.png` and `laravel/public/favicon.ico`
+- `Dashboard Icon.png` → `public/icons/icon-192.png`
+- `App Icon.png` → `public/icons/icon-512.png`
+- `Primary logo.png` → `public/assets/img/logo-primary.png`
+- Service-worker shell cache bumped `v3 → v4`
 
-All existing wiring (public header/footer, app sidebar, auth screens,
-favicons, PWA manifest) points at the same paths, so no markup changed.
+The icon PNGs are square and retain transparency; the Laravel favicon is a
+valid multi-size ICO. Existing SPA wiring (public header/footer, app sidebar,
+auth screens, favicons and PWA manifest) continues to use the same paths.
 
 ## 2. Deep onboarding persistence
 
@@ -94,7 +96,8 @@ the sandbox — `php artisan test` on a PHP 8.3+ host is still the first setup s
 
 ## 5. Files changed
 
-- `public/icons/*`, `public/assets/img/logo-primary.png`, `public/sw.js` (cache v3)
+- `public/icons/*`, `public/assets/img/logo-primary.png`, `public/sw.js` (cache v4)
+- `laravel/public/favicon.ico`, `laravel/resources/views/welcome.blade.php` (favicon link)
 - `server/server.js` — reset tokens, workspace store/helpers, onboarding v2, `GET /api/workspace`
 - `laravel/` — migration `…000006`, `Branch`/`TeamMember` models, `User`/`Warehouse` relations, `AuthController` (onboarding v2, workspace, broker reset), `routes/api.php`, `DemoSeeder`, `Phase2ContractTest`
 - `public/assets/js/config.js` — `workspace` live endpoint
