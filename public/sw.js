@@ -1,6 +1,6 @@
 /* MANAB-IBO Service Worker — app shell caching only.
    Never cache authenticated API responses, payment endpoints or sensitive data. */
-const CACHE = 'manabibo-shell-v3';
+const CACHE = 'manabibo-shell-v4';
 const SHELL = [
   '/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/favicon-64.png',
   '/assets/css/design-system.css', '/assets/css/public.css', '/assets/css/app.css',
