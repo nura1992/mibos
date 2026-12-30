@@ -12,8 +12,11 @@ The dependency tree and generated autoloader are test scaffolding outside the re
 - Configured API guests to receive JSON `401` responses instead of attempting to redirect to a nonexistent Blade `login` route.
 - Updated the model-not-found renderer for Laravel 13's exception preparation order. API misses now return shapes such as `{"message":"Product not found."}` with status 404.
 - Replaced the nonexistent `PasswordBroker::RESET` reference with `Password::PASSWORD_RESET`, restoring broker-issued, single-use password resets.
+- Added a configurable authentication time-box duration and test-only PHPUnit settings so failed-auth time-box sleeps and deferred console commands work under PHP-WASM. Production retains the 200000-microsecond default.
 
 ## Verification result
+
+The complete PHPUnit suite passed under PHP-WASM: **25 tests, 150 assertions**. The tests use file-backed SQLite and repository-only test configuration (`APP_RUNNING_IN_CONSOLE`, synchronous Artisan commands, and a zero-duration authentication time box in `phpunit.xml`). No framework files were patched for this result.
 
 The HTTP-kernel smoke harness boots the real application, runs fresh migrations and `DemoSeeder`, and drives requests with cookie jars and CSRF tokens. The final run passed **79/79 checks**, covering:
 
@@ -38,7 +41,7 @@ Additional checks:
 
 ## Scope and remaining host checks
 
-This is an HTTP-kernel smoke suite, not a claim that the complete PHPUnit suite ran under PHP-WASM. A separate PHPUnit attempt encountered a PHP-WASM test-lifecycle crash, so it is not reported as a passing result. The reliable 79-check HTTP suite is the runtime evidence for this phase.
+The PHPUnit result verifies the application tests under PHP 8.4/PHP-WASM, but it is not a substitute for native PHP, Composer, or real-browser execution. The PHPUnit and 79-check HTTP suites are separate runtime checks; neither validates browser-only behavior.
 
 Before a production pilot, still run on a PHP 8.3+ host with Composer dependencies installed:
 
