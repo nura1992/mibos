@@ -336,7 +336,7 @@ class AuthController extends Controller
             }
         );
 
-        if ($status !== $broker::RESET) {
+        if ($status !== Password::PASSWORD_RESET) {
             return response()->json([
                 'message' => 'The given data was invalid.',
                 'errors' => ['token' => ['This password reset token is invalid or has expired.']],

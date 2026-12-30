@@ -1,0 +1,53 @@
+# Phase 13 — Laravel runtime verification
+
+## Goal
+
+Execute the Laravel 13 mirror in the sandbox instead of relying only on static syntax and route audits. Native PHP and Composer are unavailable in this environment, so the verification uses `@php-wasm/node` with PHP 8.4 and a file-backed SQLite database.
+
+The dependency tree and generated autoloader are test scaffolding outside the repository. No `vendor/` tree, lockfile, database, or generated cache is committed.
+
+## Runtime fixes verified by execution
+
+- Removed the duplicate `2026_12_30_000008_add_user_id_to_warehouses_table.php` migration. Migration `2026_12_30_000006_create_branches_and_team_members_tables.php` already adds `warehouses.user_id`; the duplicate made every fresh migration fail.
+- Configured API guests to receive JSON `401` responses instead of attempting to redirect to a nonexistent Blade `login` route.
+- Updated the model-not-found renderer for Laravel 13's exception preparation order. API misses now return shapes such as `{"message":"Product not found."}` with status 404.
+- Replaced the nonexistent `PasswordBroker::RESET` reference with `Password::PASSWORD_RESET`, restoring broker-issued, single-use password resets.
+
+## Verification result
+
+The HTTP-kernel smoke harness boots the real application, runs fresh migrations and `DemoSeeder`, and drives requests with cookie jars and CSRF tokens. The final run passed **66/66 checks**, covering:
+
+- application boot, migrations, and demo seeding;
+- health, CSRF, login, registration, profile, onboarding, and workspace reads;
+- guest 401 and role-based 403 responses;
+- product, customer, and supplier create/update/delete flows;
+- inventory adjustments, stock movements, and pagination metadata;
+- server-authoritative POS totals, stock changes, and `confirmedByServer`;
+- workspace branch, warehouse, and staff creation/deletion;
+- employees, marketers, production batches, and deliveries;
+- CSV and JSON report generation/download;
+- generic forgot-password responses, broker-token reset, single-use tokens, and new-password login;
+- provider-disabled status, unconfigured webhook 503, invalid signature 401, valid Paystack HMAC-SHA512 confirmation, and persisted payment status;
+- dashboard payloads and model-not-found 404 shapes.
+
+Additional checks:
+
+- PHP parser: all repository PHP files parsed cleanly after removing generated test views.
+- Phase 12 static wiring audit: all checks passed.
+- Existing Node API and UI regression suites remained green.
+
+## Scope and remaining host checks
+
+This is an HTTP-kernel smoke suite, not a claim that the complete PHPUnit suite ran under PHP-WASM. A separate PHPUnit attempt encountered a PHP-WASM test-lifecycle crash, so it is not reported as a passing result. The reliable 66-check HTTP suite is the runtime evidence for this phase.
+
+Before a production pilot, still run on a PHP 8.3+ host with Composer dependencies installed:
+
+```bash
+cd laravel
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan test
+```
+
+Also complete real-browser/device QA, production SMTP verification, provider-specific webhook configuration, and the live pilot checklist in [`DEPLOYMENT.md`](DEPLOYMENT.md).

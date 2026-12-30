@@ -86,7 +86,7 @@ server {
 
 **Reset to seeds:** `php artisan migrate:fresh --seed`.
 
-**Phase 13 sandbox verification:** the Laravel mirror was executed with `@php-wasm/node` (PHP 8.4, file-backed SQLite) using a vendor tree assembled outside the repository. The HTTP-kernel smoke suite passed **23/23** checks: boot, fresh migrations + `DemoSeeder`, cookie/CSRF auth and RBAC, products, inventory/movements, POS server totals, staff, webhook 503, dashboard, guest 401, and model-not-found 404 shapes. The duplicate Phase 12 `…_000008_add_user_id_to_warehouses_table.php` migration was removed because migration `…_000006_…` already adds `warehouses.user_id`. This sandbox smoke test does not replace host `php artisan test` or real-browser QA.
+**Phase 13 sandbox verification:** the Laravel mirror was executed with `@php-wasm/node` (PHP 8.4, file-backed SQLite) using a vendor tree assembled outside the repository. The HTTP-kernel smoke suite passed **66/66** checks, including auth/RBAC, CRUD, inventory, POS, modules, reports, password reset, and signed webhooks. The duplicate Phase 12 `…_000008_add_user_id_to_warehouses_table.php` migration was removed because migration `…_000006_…` already adds `warehouses.user_id`; runtime testing also corrected the Laravel 13 password-reset status constant. See [`PHASE_13_LARAVEL_WASM.md`](PHASE_13_LARAVEL_WASM.md) for scope and evidence. This sandbox smoke test does not replace host `php artisan test` or real-browser QA.
 
 ## Payment webhooks (only when enabling a provider)
 
