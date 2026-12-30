@@ -8,10 +8,12 @@
   function appShell(activeKey) {
     const s = Store.state.session;
     const roleLabel = (MIBOS_ROLES[s.role] || {}).label || s.role;
-    const navHtml = MIBOS_NAV.map(sec => {
-      const items = sec.items.filter(it => Store.canSeeNav(it));
+    const retailShell = global.RetailPages && RetailPages.useRetailShell();
+    const navSections = retailShell ? RetailPages.nav() : MIBOS_NAV;
+    const navHtml = navSections.map(sec => {
+      const items = retailShell ? sec.items : sec.items.filter(it => Store.canSeeNav(it));
       if (!items.length) return '';
-      return `<div class="sidebar-section"><div class="sidebar-label">${U.escapeHtml(sec.section)}</div>${items.map(it => `<a class="nav-item ${it.key === activeKey ? 'active' : ''}" href="#/app/${it.key}">${U.icon(it.icon)}<span>${U.escapeHtml(it.label)}</span>${it.key === 'pos' ? '<span class="nav-count">POS</span>' : ''}</a>`).join('')}</div>`;
+      return `<div class="sidebar-section"><div class="sidebar-label">${U.escapeHtml(sec.section)}</div>${items.map(it => `<a class="nav-item ${it.key === activeKey ? 'active' : ''}" href="${retailShell ? it.href : '#/app/' + it.key}">${U.icon(it.icon)}<span>${U.escapeHtml(it.label)}</span>${it.key === 'pos' ? '<span class="nav-count">POS</span>' : ''}</a>`).join('')}</div>`;
     }).join('');
 
     root().innerHTML = `<div class="app-shell ${Store.state.prefs.collapsed ? 'sidebar-collapsed' : ''}" id="app-shell">
@@ -30,11 +32,9 @@
           </div>
           <div class="topbar-right">
             <span class="sync-pill" id="sync-pill">${U.icon('wifi')}<span>Online</span></span>
-            <div style="position:relative"><button class="icon-btn" id="btn-notif" aria-label="Notifications">${U.icon('bell')}<span class="count">3</span></button>
-              <div class="popover" id="notif-pop"><div class="popover-head">Notifications <button class="btn btn-sm btn-ghost" id="notif-clear">Clear</button></div>
-              <div class="popover-item"><strong>Low stock:</strong> Vegetable Cooking Oil 5L is below reorder level.</div>
-              <div class="popover-item"><strong>Payment pending:</strong> TXN-8838 awaiting confirmation.</div>
-              <div class="popover-item"><strong>Sync:</strong> 2 offline sales waiting to sync.</div></div></div>
+            <div style="position:relative"><button class="icon-btn" id="btn-notif" aria-label="Notifications">${U.icon('bell')}<span class="count" ${retailShell ? 'hidden' : ''}>${retailShell ? '0' : '3'}</span></button>
+              <div class="popover" id="notif-pop"><div class="popover-head">${retailShell ? 'Branch alerts' : 'Notifications'} <button class="btn btn-sm btn-ghost" id="notif-clear">${retailShell ? 'Mark all read' : 'Clear'}</button></div>
+              ${retailShell ? '<div class="popover-item">Loading branch alerts…</div>' : '<div class="popover-item"><strong>Low stock:</strong> Vegetable Cooking Oil 5L is below reorder level.</div><div class="popover-item"><strong>Payment pending:</strong> TXN-8838 awaiting confirmation.</div><div class="popover-item"><strong>Sync:</strong> 2 offline sales waiting to sync.</div>'}</div></div>
             <div class="user-menu"><button class="user-trigger" id="user-trigger"><span class="avatar">${U.escapeHtml(U.initials(s.name))}</span><span><strong>${U.escapeHtml(s.name)}</strong><small>${U.escapeHtml(roleLabel)}</small></span>${U.icon('chevronDown')}</button>
               <div class="popover" id="user-pop"><div class="popover-head">${U.escapeHtml(s.business)}</div>
               <div class="popover-item"><a href="#/app/settings">Settings</a></div><div class="popover-item"><a href="#/app/subscription">Subscription</a></div>
@@ -58,17 +58,31 @@
     document.getElementById('btn-notif').addEventListener('click', e => { e.stopPropagation(); notifPop.classList.toggle('open'); userPop.classList.remove('open'); });
     document.getElementById('user-trigger').addEventListener('click', e => { e.stopPropagation(); userPop.classList.toggle('open'); notifPop.classList.remove('open'); });
     document.addEventListener('click', () => { notifPop.classList.remove('open'); userPop.classList.remove('open'); });
-    document.getElementById('notif-clear').addEventListener('click', () => { notifPop.querySelectorAll('.popover-item').forEach(el => el.remove()); U.toast('Notifications cleared.', 'success'); });
+    document.getElementById('notif-clear').addEventListener('click', async () => {
+      if (retailShell) {
+        try { await API.readRetailNotifications(null, RetailPages.branchParams()); await RetailPages.loadTopbar(); U.toast('Branch notifications marked as read.', 'success'); }
+        catch (e) { U.toast(e.message, 'error'); }
+      } else { notifPop.querySelectorAll('.popover-item').forEach(el => el.remove()); U.toast('Notifications cleared.', 'success'); }
+    });
+    if (retailShell) RetailPages.loadTopbar();
     document.getElementById('btn-logout').addEventListener('click', async () => { await API.logout(); U.toast('Signed out.', 'success'); Router.go('/login'); });
 
     const searchInput = document.getElementById('global-search'), results = document.getElementById('search-results');
-    searchInput.addEventListener('input', () => {
-      const q = searchInput.value.trim().toLowerCase();
+    searchInput.addEventListener('input', async () => {
+      const q = searchInput.value.trim();
       if (!q) { results.classList.remove('open'); results.innerHTML = ''; return; }
-      const hits = Store.DEMO.products.filter(p => (p.name + ' ' + p.sku + ' ' + p.brand).toLowerCase().includes(q)).slice(0, 5);
-      results.innerHTML = hits.length ? hits.map(p => `<button class="search-result" data-goto="products"><span class="avatar">${U.escapeHtml(U.initials(p.name))}</span><span><strong>${U.escapeHtml(p.name)}</strong><small>${U.escapeHtml(p.sku)} · ${U.money(p.price)}</small></span></button>`).join('') : `<div class="popover-item">No results for “${U.escapeHtml(q)}”</div>`;
+      if (q.length < 2) return;
+      let hits;
+      if (retailShell) {
+        try { hits = await RetailPages.globalSearch(q); }
+        catch (e) { results.innerHTML = `<div class="popover-item">${U.escapeHtml(e.message)}</div>`; results.classList.add('open'); return; }
+      } else {
+        const query = q.toLowerCase();
+        hits = Store.DEMO.products.filter(p => (p.name + ' ' + p.sku + ' ' + p.brand).toLowerCase().includes(query)).slice(0, 5).map(p => ({ title: p.name, subtitle: p.sku + ' · ' + U.money(p.price), href: '#/app/products' }));
+      }
+      results.innerHTML = hits.length ? hits.map(p => `<a class="search-result" href="${U.escapeHtml(p.href || '#/app/retail/products')}"><span class="avatar">${U.escapeHtml(U.initials(p.title))}</span><span><strong>${U.escapeHtml(p.title)}</strong><small>${U.escapeHtml(p.subtitle || p.type || '')}</small></span></a>`).join('') : `<div class="popover-item">No results for “${U.escapeHtml(q)}”</div>`;
       results.classList.add('open');
-      results.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => { Router.go('/app/products'); results.classList.remove('open'); }));
+      results.querySelectorAll('a').forEach(a => a.addEventListener('click', () => results.classList.remove('open')));
     });
 
     updateSyncPill();
@@ -96,12 +110,18 @@
   };
 
   function appRoute(key, renderFn) {
+    const retailAliases = { pos: 'sales_pos', products: 'products', inventory: 'inventory_control', payments: 'payments', customers: 'customers', suppliers: 'suppliers', reports: 'sales_reports', settings: 'settings', hr: 'staff' };
     Router.register(new RegExp('^/app/' + key + '$'), async () => {
-      appShell(key);
+      if (global.RetailPages && RetailPages.useRetailShell() && retailAliases[key]) {
+        Router.go('/app/retail/' + retailAliases[key]);
+        return;
+      }
+      const shellKey = key === 'dashboard' && global.RetailPages && RetailPages.useRetailShell() && Store.state.session.role === 'branch_manager' ? 'branch_dashboard' : key;
+      appShell(shellKey);
       if (MIBOS_CONFIG.liveMode && Store.state.session && !API._hydrated) {
         try { await API.hydrate(); } catch (e) { U.toast('Could not load server data: ' + e.message, 'warning'); }
       }
-      renderFn();
+      await renderFn();
     }, requireRole(navRoles(key)));
   }
 
@@ -131,8 +151,32 @@
   Router.register(/^\/reset-password$/, () => AuthPages.resetPage());
   Router.register(/^\/onboarding$/, () => AuthPages.onboardingPage(), requireAuth);
 
+  /* Retail command centre: one shared renderer for every module route. */
+  const retailGuard = () => {
+    if (!requireAuth()) return false;
+    if (!global.RetailPages || !RetailPages.canAccess()) {
+      U.toast('This command centre is available to Retail & Supermarket managers and authorized head-office users.', 'error');
+      Router.go('/app/dashboard');
+      return false;
+    }
+    return true;
+  };
+  Router.register(/^\/app\/retail$/, async () => {
+    appShell('branch_dashboard');
+    await RetailPages.render('branch_dashboard');
+  }, retailGuard);
+  Router.register(/^\/app\/retail\/([a-z_]+)$/, async p => {
+    appShell(p.p1);
+    await RetailPages.render(p.p1);
+  }, retailGuard);
+
   /* App routes */
-  appRoute('dashboard', () => DashboardPages.render((MIBOS_ROLES[Store.state.session.role] || {}).dashboard || 'owner'));
+  appRoute('dashboard', () => {
+    if (global.RetailPages && RetailPages.useRetailShell() && Store.state.session.role === 'branch_manager') {
+      return RetailPages.render('branch_dashboard');
+    }
+    return DashboardPages.render((MIBOS_ROLES[Store.state.session.role] || {}).dashboard || 'owner');
+  });
   appRoute('pos', () => PosPages.render());
   appRoute('payments', () => ModulePages.paymentsPage());
   appRoute('products', () => InventoryPages.productsPage());

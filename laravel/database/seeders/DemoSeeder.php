@@ -11,6 +11,8 @@ use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\StockMovement;
 use App\Models\Branch;
+use App\Models\RetailBatch;
+use App\Models\RetailOperation;
 use App\Models\User;
 use App\Models\Warehouse;
 use Carbon\Carbon;
@@ -65,12 +67,19 @@ class DemoSeeder extends Seeder
 
         $demo = json_decode(file_get_contents(database_path('seeders/data/demo.json')), true);
 
+        // The seed catalogue belongs to the demonstration Ikeja branch. These
+        // are development fixtures, not new production figures; every value is
+        // still returned by the Laravel API just like a real branch record.
         foreach ($demo['products'] as $p) {
-            Product::updateOrCreate(['id' => $p['id']], $p);
+            Product::updateOrCreate(['id' => $p['id']], array_merge($p, [
+                'business' => 'Demo Enterprise Ltd',
+                'branch' => 'Ikeja Central',
+            ]));
         }
 
         foreach ($demo['warehouses'] as $w) {
             Warehouse::firstOrCreate(['name' => $w['name']], [
+                'business' => 'Demo Enterprise Ltd',
                 'branch' => $w['branch'],
                 'type' => $w['type'],
                 'bins' => $w['bins'],
@@ -79,15 +88,23 @@ class DemoSeeder extends Seeder
         }
 
         foreach ($demo['customers'] as $c) {
-            Customer::updateOrCreate(['id' => $c['id']], $c);
+            Customer::updateOrCreate(['id' => $c['id']], array_merge($c, [
+                'business' => 'Demo Enterprise Ltd',
+                'branch' => 'Ikeja Central',
+            ]));
         }
 
         foreach ($demo['suppliers'] as $s) {
-            Supplier::updateOrCreate(['id' => $s['id']], $s);
+            Supplier::updateOrCreate(['id' => $s['id']], array_merge($s, [
+                'business' => 'Demo Enterprise Ltd',
+                'branch' => 'Ikeja Central',
+            ]));
         }
 
         foreach ($demo['payments'] as $pay) {
             Payment::updateOrCreate(['id' => $pay['id']], [
+                'business' => 'Demo Enterprise Ltd',
+                'branch' => $pay['branch'] ?? null,
                 'date' => substr((string) $pay['date'], 0, 10),
                 'provider' => $pay['provider'],
                 'method' => $pay['method'],
@@ -116,7 +133,11 @@ class DemoSeeder extends Seeder
             if ($product) {
                 StockMovement::firstOrCreate(
                     ['product_id' => $productId, 'reason' => $reason, 'delta' => $delta],
-                    ['balance_after' => (int) $product->stock]
+                    [
+                        'business' => 'Demo Enterprise Ltd',
+                        'branch' => $product->branch,
+                        'balance_after' => (int) $product->stock,
+                    ]
                 );
             }
         }
@@ -126,6 +147,7 @@ class DemoSeeder extends Seeder
             $subtotal = round($amount / 1.075, 2);
             $sale = Sale::updateOrCreate(['id' => $t['id']], [
                 'local_id' => null,
+                'business' => 'Demo Enterprise Ltd',
                 'customer' => $t['customer'],
                 'branch' => $t['branch'],
                 'payment_method' => $t['payment'] ?? 'Cash',
@@ -133,8 +155,71 @@ class DemoSeeder extends Seeder
                 'tax' => round($amount - $subtotal, 2),
                 'total' => $amount,
                 'status' => ($t['status'] ?? 'confirmed') === 'paid' ? 'confirmed' : $t['status'],
+                'type' => $t['type'] ?? 'Sale',
+                'cashier' => $t['cashier'] ?? null,
             ]);
             $sale->forceFill(['created_at' => Carbon::parse($t['date'])])->save();
+        }
+
+        // Derive the retail registers from the existing demonstration catalogue
+        // rather than inventing a second set of operational figures.
+        $seedProducts = Product::where('business', 'Demo Enterprise Ltd')
+            ->where('branch', 'Ikeja Central')->get();
+        foreach (['category', 'brand'] as $field) {
+            foreach ($seedProducts->pluck($field)->filter()->unique() as $value) {
+                $suffix = substr(md5($field . '|' . $value), 0, 10);
+                RetailOperation::updateOrCreate(['id' => 'RO-' . strtoupper($field) . '-' . $suffix], [
+                    'business' => 'Demo Enterprise Ltd', 'branch' => 'Ikeja Central',
+                    'module' => 'categories_brands', 'kind' => $field,
+                    'reference' => strtoupper($field) . '-' . $suffix,
+                    'title' => (string) $value, 'status' => 'active',
+                    'details' => ['description' => 'Derived from the branch catalogue'],
+                    'requires_approval' => false,
+                ]);
+            }
+        }
+
+        foreach (config('manab.employees', []) as $employee) {
+            if (($employee['branch'] ?? null) !== 'Ikeja Central') {
+                continue;
+            }
+            $suffix = substr(md5((string) $employee['name']), 0, 10);
+            RetailOperation::updateOrCreate(['id' => 'RO-STAFF-' . $suffix], [
+                'business' => 'Demo Enterprise Ltd', 'branch' => 'Ikeja Central',
+                'module' => 'staff', 'kind' => 'staff',
+                'reference' => 'STAFF-' . $suffix, 'title' => $employee['name'],
+                'status' => $employee['status'] ?? 'active',
+                'details' => [
+                    'role' => $employee['role'] ?? 'Staff',
+                    'email' => $employee['email'] ?? null,
+                    'phone' => $employee['phone'] ?? null,
+                ],
+                'requires_approval' => false,
+            ]);
+        }
+
+        foreach (Warehouse::where('business', 'Demo Enterprise Ltd')->get() as $warehouse) {
+            RetailOperation::updateOrCreate(['id' => 'RO-WAREHOUSE-' . $warehouse->id], [
+                'business' => 'Demo Enterprise Ltd', 'branch' => $warehouse->branch,
+                'module' => 'warehouse_shelves', 'kind' => 'warehouse',
+                'reference' => 'WAREHOUSE-' . $warehouse->id, 'title' => $warehouse->name,
+                'status' => $warehouse->status,
+                'details' => ['type' => $warehouse->type, 'bins' => $warehouse->bins],
+                'requires_approval' => false,
+            ]);
+        }
+
+        foreach ($seedProducts as $product) {
+            if (! $product->batch) {
+                continue;
+            }
+            $suffix = substr(md5($product->id . '|' . $product->batch), 0, 12);
+            RetailBatch::updateOrCreate(['id' => 'RB-' . $suffix], [
+                'business' => 'Demo Enterprise Ltd', 'branch' => 'Ikeja Central',
+                'product_id' => $product->id, 'batch_number' => $product->batch,
+                'expiry_date' => $product->expiry, 'quantity' => $product->stock,
+                'status' => $product->stock > 0 ? 'active' : 'depleted',
+            ]);
         }
     }
 }

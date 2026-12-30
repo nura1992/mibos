@@ -11,8 +11,9 @@ class Product extends Model
     public $incrementing = false;
 
     protected $fillable = [
-        'id', 'name', 'sku', 'category', 'brand', 'unit',
+        'id', 'business', 'branch', 'name', 'sku', 'category', 'brand', 'unit',
         'cost', 'price', 'stock', 'reorder', 'batch', 'expiry', 'supplier', 'status',
+        'variants', 'price_levels', 'discount_limit',
     ];
 
     protected $casts = [
@@ -21,6 +22,9 @@ class Product extends Model
         'stock' => 'integer',
         'reorder' => 'integer',
         'expiry' => 'date',
+        'variants' => 'array',
+        'price_levels' => 'array',
+        'discount_limit' => 'float',
     ];
 
     public static function deriveStatus(int $stock, int $reorder): string

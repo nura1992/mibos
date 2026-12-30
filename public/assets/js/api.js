@@ -417,8 +417,18 @@
     async posSale(sale) {
       const ep = EP().pos && EP().pos.sale;
       if (!connected(ep)) return Promise.reject(new Error('POS endpoint not configured. See config.js (MIBOS_LIVE_ENDPOINTS).'));
-      const res = await request(ep, { method: 'POST', body: JSON.stringify(sale), headers: { 'Content-Type': 'application/json' } });
-      try { const p = await API.products(); if (p && p.data) demo().products = p.data; } catch (_) {}
+      const payload = Object.assign({}, sale);
+      // Internal IndexedDB scope keys are not part of the POS contract.
+      delete payload.__offlineBusiness;
+      delete payload.__offlineBranch;
+      delete payload.cacheKey;
+      const res = await request(ep, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json' } });
+      // Retail POS reloads its own branch-scoped catalogue after confirmation.
+      // Do not hydrate the legacy demo store from the unscoped legacy endpoint
+      // while a retail screen is active.
+      if (!global.RetailPages || !global.RetailPages.isRetailRoute || !global.RetailPages.isRetailRoute()) {
+        try { const p = await API.products(); if (p && p.data) demo().products = p.data; } catch (_) {}
+      }
       return res;
     },
 
@@ -432,6 +442,71 @@
     reportDownloadUrl(id) {
       const ep = EP().reports && EP().reports.download;
       return ep ? (CFG.apiBase || '') + ep.replace(':id', id) : null;
+    },
+
+    /* Retail & Supermarket command centre. These are confirmed Laravel
+       endpoints only: demo mode never substitutes Store.DEMO records. */
+    retailRequest(path, params, options) {
+      const ep = (liveEndpoints().retail || {});
+      if (!isLive() || !ep.dashboard) {
+        return Promise.reject(new Error('The Laravel retail API is required for this command centre. Open live mode with the Laravel backend connected.'));
+      }
+      const query = new URLSearchParams();
+      Object.entries(params || {}).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') query.append(key, value);
+      });
+      const suffix = query.toString() ? '?' + query.toString() : '';
+      return request(path + suffix, options || {});
+    },
+    retailContext(params) {
+      return API.retailRequest(liveEndpoints().retail.context, params);
+    },
+    retailDashboard(params) {
+      return API.retailRequest(liveEndpoints().retail.dashboard, params);
+    },
+    retailList(module, params) {
+      const path = liveEndpoints().retail.modules.replace(':module', encodeURIComponent(module));
+      return API.retailRequest(path, params);
+    },
+    retailCreate(module, payload, params) {
+      const path = liveEndpoints().retail.modules.replace(':module', encodeURIComponent(module));
+      return API.retailRequest(path, params || {}, { method: 'POST', body: JSON.stringify(payload || {}), headers: { 'Content-Type': 'application/json' } });
+    },
+    retailUpdate(module, id, payload, params) {
+      const path = liveEndpoints().retail.modules.replace(':module', encodeURIComponent(module)) + '/' + encodeURIComponent(id);
+      return API.retailRequest(path, params || {}, { method: 'PUT', body: JSON.stringify(payload || {}), headers: { 'Content-Type': 'application/json' } });
+    },
+    retailAction(module, id, action, payload, params) {
+      const path = liveEndpoints().retail.modules.replace(':module', encodeURIComponent(module)) + '/' + encodeURIComponent(id) + '/' + action;
+      return API.retailRequest(path, params || {}, { method: 'POST', body: JSON.stringify(payload || {}), headers: { 'Content-Type': 'application/json' } });
+    },
+    retailReport(type, params) {
+      const path = liveEndpoints().retail.reports.replace(':type', encodeURIComponent(type));
+      return API.retailRequest(path, params);
+    },
+    retailSettings(params) {
+      return API.retailRequest(liveEndpoints().retail.settings, params);
+    },
+    saveRetailSettings(payload, params) {
+      return API.retailRequest(liveEndpoints().retail.settings, params, { method: 'PUT', body: JSON.stringify(payload || {}), headers: { 'Content-Type': 'application/json' } });
+    },
+    retailNotifications(params) {
+      return API.retailRequest(liveEndpoints().retail.notifications, params);
+    },
+    readRetailNotifications(id, params) {
+      return API.retailRequest(liveEndpoints().retail.notifications + '/read', params, { method: 'POST', body: JSON.stringify(id ? { id } : {}), headers: { 'Content-Type': 'application/json' } });
+    },
+    retailSearch(q, params) {
+      return API.retailRequest(liveEndpoints().retail.search, Object.assign({ q }, params || {}));
+    },
+    retailBranchAccess(params) {
+      return API.retailRequest(liveEndpoints().retail.branchAccess, params);
+    },
+    createRetailBranchAccess(payload, params) {
+      return API.retailRequest(liveEndpoints().retail.branchAccess, params, { method: 'POST', body: JSON.stringify(payload || {}), headers: { 'Content-Type': 'application/json' } });
+    },
+    deleteRetailBranchAccess(id, params) {
+      return API.retailRequest(liveEndpoints().retail.branchAccess + '/' + encodeURIComponent(id), params, { method: 'DELETE' });
     },
 
     /* Writes without a confirmed backend path fail explicitly. */

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockMovement extends Model
 {
-    protected $fillable = ['product_id', 'delta', 'reason', 'balance_after'];
+    protected $fillable = ['business', 'branch', 'product_id', 'delta', 'reason', 'balance_after'];
 
     protected $casts = [
         'delta' => 'integer',

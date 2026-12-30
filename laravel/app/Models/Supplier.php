@@ -11,7 +11,7 @@ class Supplier extends Model
     public $incrementing = false;
 
     protected $fillable = [
-        'id', 'name', 'contact', 'phone', 'category', 'orders', 'balance', 'status',
+        'id', 'business', 'branch', 'name', 'contact', 'phone', 'category', 'orders', 'balance', 'status',
     ];
 
     protected $casts = [
