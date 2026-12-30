@@ -71,7 +71,14 @@
     procurement: { suppliers: '/api/suppliers' },
     onboarding: { complete: '/api/onboarding/complete' },
     workspace: '/api/workspace',
-    reports: { generate: '/api/reports/generate', download: '/api/reports/:id/download' }
+    reports: { generate: '/api/reports/generate', download: '/api/reports/:id/download' },
+    // Confirmed by the Retail & Supermarket Laravel command-centre routes in
+    // laravel/routes/api.php. Demo mode deliberately has no retail fallback.
+    retail: {
+      context: '/api/retail/context', dashboard: '/api/retail/dashboard', search: '/api/retail/search',
+      modules: '/api/retail/modules/:module', notifications: '/api/retail/notifications',
+      reports: '/api/retail/reports/:type', settings: '/api/retail/settings', branchAccess: '/api/retail/branch-access'
+    }
   };
 
   const INDUSTRIES = {

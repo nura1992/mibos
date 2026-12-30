@@ -54,6 +54,7 @@ docs/
   PHASE_7_WORKSPACE_AND_MOVEMENTS.md  # Settings workspace management + stock movement history (audit trail)
   PHASE_8_TEAM_PAGINATION_SMTP.md  # team members in Settings, paginated movements, SMTP reset mail
   PHASE_9_LIVE_DASHBOARD_SYNC.md  # live dashboards computed from server data, automatic offline sync
+  RETAIL_COMMAND_CENTRE.md      # 36-route retail shell, branch-scoped workflows and verification
   PHASE_10_PERSISTENCE.md  # optional MIBOS_DATA_FILE persistence for the reference backend
   PHASE_11_PARITY_AUDIT.md  # Node/Laravel contract parity audit + full Laravel syntax verification
   DEMO_ACCOUNTS.md    # all 18 demo login accounts
@@ -62,6 +63,7 @@ docs/
 
 ## Status / next steps
 
+- **Retail & Supermarket command centre: implemented** — shared renderer for 36 module routes, branch-scoped Laravel operations, server-priced POS, persisted workflow records, dashboard/report/settings APIs, explicit branch grants, and cross-branch rejection. See **[docs/RETAIL_COMMAND_CENTRE.md](docs/RETAIL_COMMAND_CENTRE.md)**.
 - **Phase 1 (frontend): complete** — public site, auth/onboarding, 18 demo accounts with six industry-specific Branch Manager dashboards, inventory, offline POS, modules and reports.
 - **Phase 2 (backend integration): complete against the confirmed contract** — `MIBOS_LIVE_ENDPOINTS`, cookie sessions + CSRF, server-confirmed POS sales, product/inventory writes, report CSV downloads; implemented and tested via the zero-dependency reference backend in `server/`. Payment providers remain disabled until server credentials + webhook verification are configured.
 - **Phase 12 (wiring audit + runbook): complete** — static cross-reference audit (routes→controllers/methods, imports, config keys, model↔migration columns, frontend endpoint coverage) caught and fixed a missing `warehouses.user_id` column in Laravel; new [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) pilot runbook (both backends, env tables, webhook registration, checklist).

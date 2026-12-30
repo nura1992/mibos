@@ -12,14 +12,15 @@ class Sale extends Model
     public $incrementing = false;
 
     protected $fillable = [
-        'id', 'local_id', 'customer', 'branch', 'payment_method',
-        'subtotal', 'tax', 'total', 'status',
+        'id', 'local_id', 'business', 'customer', 'branch', 'payment_method',
+        'subtotal', 'tax', 'total', 'status', 'type', 'cashier', 'price_level', 'discount_amount',
     ];
 
     protected $casts = [
         'subtotal' => 'float',
         'tax' => 'float',
         'total' => 'float',
+        'discount_amount' => 'float',
     ];
 
     public function items(): HasMany

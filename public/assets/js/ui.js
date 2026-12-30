@@ -51,7 +51,12 @@
     help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-.9.7-1.5 1.2-1.5 2.5M12 17h.01"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
     filter: '<path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/>',
-    refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 7"/><path d="M21 3v4h-4"/>'
+    refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4L21 7"/><path d="M21 3v4h-4"/>',
+    receipt: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2Z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+    tag: '<path d="M20 13 13 20l-9-9V4h7Z"/><circle cx="8" cy="8" r="1"/>',
+    package: '<path d="m12 3 9 5-9 5-9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/>',
+    star: '<path d="m12 2 3 6 7 .9-5 4.8 1.3 6.8L12 17.3l-6.3 3.2L7 13.7 2 8.9 9 8Z"/>',
+    clipboard: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>'
   };
 
   function icon(name, cls) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\Sale;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -55,9 +56,22 @@ class PaymentWebhookController extends Controller
             return response()->json(['received' => true, 'ignored' => true]);
         }
 
-        $payment = Payment::where('ref', $parsed['ref'])->first();
-        if (! $payment) {
+        $payments = Payment::where('ref', $parsed['ref'])->get();
+        if ($payments->isEmpty()) {
             return response()->json(['received' => true, 'ignored' => true]);
+        }
+        if ($payments->count() !== 1) {
+            return response()->json([
+                'received' => true, 'ignored' => true,
+                'message' => 'Payment reference is ambiguous; reconcile it manually.',
+            ], 422);
+        }
+        $payment = $payments->first();
+        $sale = Sale::whereKey($parsed['ref'])->first();
+        if ($sale && ((string) $payment->business !== (string) $sale->business
+            || (string) $payment->branch !== (string) $sale->branch
+            || abs((float) $payment->amount - (float) $sale->total) > 0.005)) {
+            return response()->json(['message' => 'Payment does not match the branch sale; reconcile it manually.'], 422);
         }
 
         if ($parsed['amount'] !== null && abs($parsed['amount'] - (float) $payment->amount) > 0.005) {

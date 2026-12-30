@@ -11,7 +11,7 @@ class Customer extends Model
     public $incrementing = false;
 
     protected $fillable = [
-        'id', 'name', 'phone', 'group', 'points', 'debt', 'purchases', 'status',
+        'id', 'business', 'branch', 'name', 'phone', 'group', 'points', 'debt', 'purchases', 'status',
     ];
 
     protected $casts = [

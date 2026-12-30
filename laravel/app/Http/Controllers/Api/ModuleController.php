@@ -27,8 +27,11 @@ class ModuleController extends Controller
             'status' => $member->status,
         ]);
 
-        $merged = collect(config('manab.employees', []))
-            ->concat($members)
+        $configured = collect(config('manab.employees', []));
+        if ($user->role === 'branch_manager') {
+            $configured = $configured->where('branch', $user->branch);
+        }
+        $merged = $configured->concat($members)
             ->unique(fn ($employee) => strtolower($employee['name']))
             ->values();
 
@@ -45,6 +48,10 @@ class ModuleController extends Controller
         ]);
 
         $user = $request->user();
+        $branch = $user->branch;
+        if ($user->role === 'branch_manager') {
+            $branch = \App\Services\RetailBranchScope::context($request)['branch'];
+        }
         $member = $user->teamMembers()->updateOrCreate(
             ['name' => $data['name']],
             ['role' => $data['role'] ?? 'Staff', 'email' => $data['email'] ?? null, 'status' => 'active']
@@ -53,7 +60,7 @@ class ModuleController extends Controller
         return response()->json(['data' => [
             'name' => $member->name,
             'role' => $member->role,
-            'branch' => $data['branch'] ?? $user->branch,
+            'branch' => $branch,
             'status' => $member->status,
         ]], 201);
     }

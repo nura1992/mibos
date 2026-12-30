@@ -11,11 +11,12 @@ class Payment extends Model
     public $incrementing = false;
 
     protected $fillable = [
-        'id', 'date', 'provider', 'method', 'ref', 'amount', 'status',
+        'id', 'business', 'branch', 'date', 'provider', 'method', 'ref', 'amount', 'status', 'reconciled_at', 'reconciled_by',
     ];
 
     protected $casts = [
         'date' => 'date',
         'amount' => 'float',
+        'reconciled_at' => 'datetime',
     ];
 }

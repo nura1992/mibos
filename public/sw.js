@@ -1,14 +1,14 @@
 /* MANAB-IBO Service Worker — app shell caching only.
    Never cache authenticated API responses, payment endpoints or sensitive data. */
-const CACHE = 'manabibo-shell-v10';
+const CACHE = 'manabibo-shell-v12';
 const SHELL = [
   '/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/favicon-64.png',
-  '/assets/css/design-system.css', '/assets/css/public.css', '/assets/css/app.css',
+  '/assets/css/design-system.css', '/assets/css/public.css', '/assets/css/app.css', '/assets/css/retail.css',
   '/assets/js/config.js', '/assets/js/ui.js', '/assets/js/store.js', '/assets/js/api.js',
   '/assets/js/offline.js', '/assets/js/router.js', '/assets/js/app.js',
   '/assets/js/pages/public.js', '/assets/js/pages/auth.js', '/assets/js/pages/dashboard.js',
   '/assets/js/pages/inventory.js', '/assets/js/pages/pos.js', '/assets/js/pages/modules.js',
-  '/assets/js/pages/reports.js'
+  '/assets/js/pages/reports.js', '/assets/js/pages/retail.js', '/assets/js/pages/retail-pos.js'
 ];
 
 self.addEventListener('install', e => {

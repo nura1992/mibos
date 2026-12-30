@@ -10,6 +10,10 @@ use App\Http\Controllers\Api\PaymentWebhookController;
 use App\Http\Controllers\Api\PosController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\RetailDashboardController;
+use App\Http\Controllers\Api\RetailOperationController;
+use App\Http\Controllers\Api\RetailReportController;
+use App\Http\Controllers\Api\RetailSettingsController;
 use App\Http\Controllers\Api\SupplierController;
 use Illuminate\Support\Facades\Route;
 
@@ -93,4 +97,31 @@ Route::middleware('auth')->group(function () {
     Route::post('/manufacturing/batches', [ModuleController::class, 'storeBatch'])->middleware('role:owner,director,branch_manager,production_manager');
     Route::get('/logistics/deliveries', [ModuleController::class, 'deliveries']);
     Route::post('/logistics/deliveries', [ModuleController::class, 'storeDelivery'])->middleware('role:owner,director,branch_manager,delivery_operator');
+
+    // Retail & Supermarket command centre. Every route resolves the branch
+    // from the authenticated user and explicit grants, never from a trusted
+    // client branch field. Head-office roles may select within their business.
+    Route::prefix('retail')->middleware('role:owner,director,branch_manager')->group(function () {
+        Route::get('/context', [RetailOperationController::class, 'context']);
+        Route::get('/dashboard', [RetailDashboardController::class, 'show']);
+        Route::get('/search', [RetailOperationController::class, 'search']);
+        Route::get('/notifications', [RetailOperationController::class, 'notifications']);
+        Route::post('/notifications/read', [RetailOperationController::class, 'readNotifications']);
+        Route::get('/reports/{type}', [RetailReportController::class, 'show']);
+        Route::get('/settings', [RetailSettingsController::class, 'show']);
+        Route::put('/settings', [RetailSettingsController::class, 'update']);
+        Route::patch('/settings', [RetailSettingsController::class, 'update']);
+        Route::get('/branch-access', [RetailSettingsController::class, 'accessIndex']);
+        Route::post('/branch-access', [RetailSettingsController::class, 'accessStore'])->middleware('role:owner,director');
+        Route::delete('/branch-access/{id}', [RetailSettingsController::class, 'accessDestroy'])->middleware('role:owner,director');
+        Route::get('/modules/{module}', [RetailOperationController::class, 'index']);
+        Route::post('/modules/{module}', [RetailOperationController::class, 'store']);
+        Route::get('/modules/{module}/{id}', [RetailOperationController::class, 'show']);
+        Route::put('/modules/{module}/{id}', [RetailOperationController::class, 'update']);
+        Route::patch('/modules/{module}/{id}', [RetailOperationController::class, 'update']);
+        Route::post('/modules/{module}/{id}/approve', [RetailOperationController::class, 'approve']);
+        Route::post('/modules/{module}/{id}/reject', [RetailOperationController::class, 'reject']);
+        Route::post('/modules/{module}/{id}/reconcile', [RetailOperationController::class, 'reconcile']);
+        Route::post('/modules/{module}/{id}/close', [RetailOperationController::class, 'closeTill']);
+    });
 });
